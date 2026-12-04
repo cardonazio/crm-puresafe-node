@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM PureSafe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rigorosa e direta, como um laudo — números primeiro, sem enfeite.
+   IDEA: o funil comercial como um laudo em andamento: cada marca é um lote passando por etapas.
+   PICTURE: o próprio quadro Kanban, logo abaixo do cabeçalho preto com faixa verde.
+   COLOUR/TYPE: manual PureSafe — preto #231F1F, verde #8CBE1F, gelo #F6F7F2; Montserrat 800 títulos, Inter texto.
+   LAYOUT: cabeçalho + indicadores, "Meu dia" do vendedor, barra, quadro / lista / equipe, agenda. */
+:root{color-scheme:light dark;--bg:light-dark(#F6F7F2,#141212);--card:light-dark(#fff,#211d1d);--ink:light-dark(#231F1F,#F1F1EC);--mut:light-dark(#615b5b,#aaa4a4);--line:light-dark(#e2e4da,#363030);--g:#8CBE1F;--gd:light-dark(#55770F,#a9d64a);--gl:light-dark(#EEF5DC,#26301a);--blk:#231F1F;--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+.av{width:26px;height:26px;border-radius:50%;flex:none;object-fit:cover;background:var(--blk);color:#fff;font:700 11px/26px Montserrat,sans-serif;text-align:center;display:inline-block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.login{position:fixed;inset:0;z-index:30;background:var(--blk);color:#fff;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);overflow:auto}
+.lg-art{position:relative;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;border-right:6px solid var(--g);overflow:hidden}
+.lg-art img:not(.wm){width:min(300px,70%);height:auto;position:relative;z-index:1}
+.lg-art h1{font-size:clamp(28px,3.4vw,46px);font-weight:800;text-wrap:balance;max-width:16ch;position:relative;z-index:1;overflow-wrap:break-word}
+.lg-art>div{position:relative;z-index:1}
+.lg-art p{color:#cfcaca;max-width:42ch;margin:12px 0 0;position:relative}
+.lg-art img.wm{position:absolute;right:-50px;bottom:-40px;width:min(420px,62%);height:auto;pointer-events:none;z-index:0}
+.lg-form{display:flex;align-items:center;justify-content:center;padding:clamp(24px,5vw,64px);background:var(--bg);color:var(--ink)}
+.lg-card{width:min(400px,100%);display:grid;gap:16px}
+.lg-card h2{font-size:28px;font-weight:800}
+.lg-card .sub{color:var(--mut);margin:0}
+.acct{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.acct img,.acct .av{width:48px;height:48px;line-height:48px;font-size:16px;border:2px solid var(--g)}
+.acct b{display:block;font:700 17px Montserrat,sans-serif}
+.acct span{font-size:13px;color:var(--mut)}
+.lg-btn{height:52px;border:0;border-radius:10px;background:var(--g);color:var(--blk);font:800 16px Montserrat,sans-serif}
+.lg-btn:disabled{opacity:.5;cursor:wait}
+.lg-note{font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px;margin:0}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--gl);border-top-color:var(--g);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:760px){.login{grid-template-columns:1fr;grid-template-rows:max-content max-content;align-content:start}.lg-art{gap:18px}.lg-form{align-items:flex-start}.lg-art{border-right:0;border-bottom:6px solid var(--g)}.lg-art h1{font-size:30px}.lg-art img.wm{display:none}}
+</style>
+<div class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT">
+  <div class="lg-art">
+    <img src="logo.png" alt="PureSafe">
+    <div><h1>Cada marca que você fecha protege milhares de consumidores.</h1><p>CRM da equipe comercial: prospecção, propostas e marcas certificadas pelo selo PROAPS em um só lugar.</p></div>
+    <img class="wm" src="marca.png" alt="" aria-hidden="true">
+  </div>
+  <div class="lg-form">
+    <div class="lg-card">
+      <h2 id="lgT">Acesso da equipe</h2>
+      <p class="sub">Entre com a sua conta da organização para ver seus negócios.</p>
+      <div class="acct" id="acct"><span class="spin"></span><div><b>Verificando sua conta…</b><span>Só um instante</span></div></div>
+      <label id="lgName" hidden>Seu nome na equipe<input id="lgNm" maxlength="60" placeholder="Ex.: Matheus Martins" style="height:48px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:16px;font-weight:400"></label>
+      <button class="lg-btn" id="lgGo" disabled>Entrar</button>
+      <button class="btn" id="lgMst" hidden style="height:48px">Entrar no acesso master (financeiro)</button>
+      <input type="file" id="phIn" accept="image/jpeg,image/png,image/webp,image/heic,image/*" hidden>
+      <p class="lg-note">O acesso é liberado pelo administrador ao compartilhar o CRM. Quem não foi convidado não consegue abrir esta página.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+header{background:var(--blk);color:#fff;border-bottom:6px solid var(--g);padding:18px max(4vw,16px) 22px}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.top img.logo{height:52px;width:auto;display:block}
+.top .t{font:700 13px Montserrat,sans-serif;color:#cfcaca;margin-top:4px}
+.who{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.me{display:flex;align-items:center;gap:8px;font-weight:600}
+.me .av{width:34px;height:34px;line-height:34px;border:2px solid var(--g)}
+.sync{font-size:13px;color:#cfcaca;display:flex;align-items:center;gap:8px}
+.sync i{width:9px;height:9px;border-radius:50%;background:#777;display:inline-block}
+.sync.on i{background:var(--g)}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.kpi{flex:1 1 140px}
+.kpi{background:#2e2929;border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font:800 clamp(18px,1.8vw,26px)/1.15 Montserrat,sans-serif}
+.kpi span{font-size:13px;color:#cfcaca}
+.kpi.hi{background:var(--g);color:var(--blk)}.kpi.hi span{color:#2b3a08}
+.kpi.blue{background:#1F5FCC;color:#fff}.kpi.blue span{color:#dbe7ff}
+@media(max-width:600px){
+ header{padding:12px 14px 14px}
+ .top{gap:10px}.top img.logo{height:38px}.top .t{font-size:12px}
+ .who{gap:8px;width:100%}.sync{font-size:12px;flex:1 1 100%}
+ .me small{display:none}
+ .kpis{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:14px -14px 0;padding:0 14px 4px;scrollbar-width:none}
+ .kpis::-webkit-scrollbar{display:none}
+ .kpi{flex:0 0 42%;scroll-snap-align:start;padding:10px 12px}
+ .kpi b{font-size:19px}.kpi span{font-size:12px}
+}
+</style>
+<header>
+  <div class="top">
+    <div><img class="logo" src="logo.png" alt="PureSafe"><div class="t">CRM · Prospecção e funil de vendas</div></div>
+    <div class="who"><div class="sync" id="sync"><i></i><span>Conectando…</span></div><button class="me" id="me" hidden title="Meu relatório de vendas e comissões"></button><button class="btn sm mbtn" id="mstBtn" hidden>Acesso master</button><button class="btn sm" id="sair" style="background:none;color:#fff;border-color:#555">Sair</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<style>
+.day{margin:16px max(4vw,16px) 0;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--g);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:16px;align-items:center}
+.day h2{font-size:20px}
+.day p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.meter{height:12px;border-radius:6px;background:var(--gl);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--g);border-radius:6px}
+.mt{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mt b{color:var(--ink)}
+@media(max-width:720px){.day{grid-template-columns:1fr;margin:12px 14px 0;gap:10px}.day h2{font-size:18px}}
+@media(max-width:600px){.bar{padding:12px 14px 4px;gap:8px}.bar input{flex:1 1 100%}.bar select{flex:1 1 100%}.seg{flex:1 1 auto}.seg button{flex:1}#novo{flex:1 1 100%}.board{padding:10px 14px 20px;grid-auto-columns:84vw;scroll-snap-type:x mandatory}.lst,.eq,.ag{padding-inline:14px}}
+</style>
+<section class="day" id="day" hidden></section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px max(4vw,16px) 6px}
+.bar input,.bar select{height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 12px;font-size:16px}
+.bar input{flex:1 1 220px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;height:42px;padding:0 14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--blk);color:#fff}
+.btn{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+.btn.pri{background:var(--g);border-color:var(--g);color:var(--blk);font-family:Montserrat,sans-serif;font-weight:800}
+.btn.sm{height:34px;padding:0 10px;font-size:13px}
+</style>
+<div class="bar">
+  <input id="q" type="search" placeholder="Buscar marca, contato, CNPJ…" aria-label="Buscar">
+  <select id="fr" aria-label="Responsável"></select>
+  <div class="seg" role="group" aria-label="Visualização"><button data-v="F" aria-pressed="true">Funil</button><button data-v="L" aria-pressed="false">Lista</button><button data-v="E" aria-pressed="false">Equipe</button></div>
+  <button class="btn" id="csv">Copiar CSV</button>
+  <button class="btn pri" id="novo">+ Novo lead</button>
+</div>
+
+<style>
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min(250px,82vw),1fr);gap:12px;padding:12px max(4vw,16px) 24px;overflow-x:auto;scroll-snap-type:x proximity}
+.col{background:light-dark(#eceee5,#1b1818);border-radius:12px;display:flex;flex-direction:column;min-height:360px;scroll-snap-align:start}
+.col.over{outline:3px dashed var(--g);outline-offset:-3px}
+.ch{padding:12px 12px 8px;border-top:5px solid var(--c,#999);border-radius:12px 12px 0 0}
+.ch h3{font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.ch h3 em{font-style:normal;background:var(--card);border-radius:20px;padding:0 8px;font:600 12px Inter,sans-serif;line-height:20px}
+.ch small{display:block;color:var(--mut);font-size:13px;white-space:nowrap}
+.cards{padding:4px 8px 10px;display:flex;flex-direction:column;gap:8px;flex:1}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:grab}
+.cd:hover{border-color:var(--g)}.cd.drag{opacity:.4}.cd.mine{box-shadow:inset 4px 0 0 var(--g)}
+.cd h4{margin:0 0 2px;font:700 15px/1.25 Montserrat,sans-serif}
+.cd .ct{font-size:13px;color:var(--mut)}
+.cd .row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;background:var(--gl);color:var(--gd);border-radius:20px;padding:2px 8px;white-space:nowrap}
+.chip.no{background:light-dark(#fbe9e7,#3a1f1c);color:var(--warn)}
+.val{font-weight:600;white-space:nowrap}
+.rp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.nx{margin-top:8px;font-size:12px;border-top:1px dashed var(--line);padding-top:6px;color:var(--mut)}
+.nx.late{color:var(--warn);font-weight:600}
+.adv{margin-top:8px;width:100%;min-height:36px;border:1px solid var(--line);background:var(--gl);color:var(--gd);border-radius:8px;font-weight:600;font-size:13px}
+.adv:hover{background:var(--g);color:var(--blk);border-color:var(--g)}
+.empty{color:var(--mut);font-size:13px;text-align:center;padding:16px 6px;border:1px dashed var(--line);border-radius:10px}
+</style>
+<main id="board" class="board" aria-label="Funil de vendas"></main>
+
+<style>
+.lst{padding:12px max(4vw,16px) 24px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font:700 13px Montserrat,sans-serif;background:var(--blk);color:#fff}
+td.n,th.n{text-align:right;white-space:nowrap}
+#list tbody tr{cursor:pointer}#list tbody tr:hover{background:var(--gl)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td[colspan]{padding-inline-start:12px}.stack td[colspan]::before{display:none}}
+</style>
+<section id="list" class="lst" hidden></section>
+
+<style>
+.eq{padding:12px max(4vw,16px) 24px;display:grid;gap:22px}
+.eq h2{font-size:22px}
+.eq .sub{color:var(--mut);font-size:14px;margin:4px 0 10px}
+.pp{display:flex;align-items:center;gap:8px;font-weight:600}
+.pp .av{width:30px;height:30px;line-height:30px}
+.rk{font:800 18px Montserrat,sans-serif;color:var(--gd)}
+.mc{min-width:140px}
+.meta{width:110px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:16px;text-align:right}
+.add{position:relative;max-width:420px}
+.add input{width:100%;height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 12px;font-size:16px}
+.hits{position:absolute;left:0;right:0;top:48px;background:var(--card);border:1px solid var(--line);border-radius:8px;z-index:5;max-height:300px;overflow:auto}
+.hits button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;padding:6px 12px;text-align:left}
+.hits button:hover{background:var(--gl)}
+.dist{display:grid;gap:6px}
+.dist div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.dist select{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px}
+@media(max-width:520px){.dist div{grid-template-columns:1fr}}
+</style>
+<section id="team" class="eq" hidden>
+  <div>
+    <h2>Equipe de vendas</h2>
+    <p class="sub">Ranking pela mensalidade nova fechada no mês. A meta é definida por um administrador.</p>
+    <div class="scroll" id="rank"></div>
+  </div>
+  <div>
+    <h2>Distribuir leads</h2>
+    <p class="sub" id="distSub"></p>
+    <div class="dist" id="dist"></div>
+  </div>
+  <div id="addSec">
+    <h2>Adicionar vendedor</h2>
+    <p class="sub">Quem abre o CRM com a própria conta entra na equipe sozinho. Para incluir alguém antes disso, busque pelo nome.</p>
+    <div class="add"><input id="srch" placeholder="Buscar colega pelo nome…" aria-label="Buscar colega"><div class="hits" id="hits" hidden></div></div>
+  </div>
+</section>
+
+<style>
+.ag{padding:8px max(4vw,16px) 40px;display:grid;gap:12px}
+.ag h2{font-size:22px}
+.ag ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ag li button{width:100%;display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;min-height:44px}
+.ag li .d{font:700 13px Montserrat,sans-serif;white-space:nowrap}
+.ag li .d.late{color:var(--warn)}
+@media(max-width:600px){.ag li button{grid-template-columns:90px minmax(0,1fr)}.ag li .rp{display:none}}
+</style>
+<section class="ag">
+  <h2 id="agT">Próximas atividades</h2>
+  <ul id="agenda"></ul>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,17,17,.55);display:flex;justify-content:flex-end;z-index:25}
+.pn{background:var(--bg);width:min(560px,100%);height:100%;overflow-y:auto;padding:0 0 24px;box-shadow:-10px 0 30px rgba(0,0,0,.25)}
+.ph{background:var(--blk);color:#fff;border-bottom:5px solid var(--g);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:1}
+.ph h2{font-size:20px}
+.ph button{background:none;border:1px solid #555;color:#fff;border-radius:8px;width:44px;height:44px;font-size:20px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 20px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+label.w{grid-column:1/-1}
+form input,form select,form textarea{height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 10px;font-size:16px;font-weight:400}
+form textarea{height:80px;padding:8px 10px;resize:vertical}
+.hint{font-weight:400;color:var(--mut);font-size:12px}
+.prods{grid-column:1/-1;display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:10px;padding:12px}
+.prh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.prh b{font:700 14px Montserrat,sans-serif}
+.pr{display:grid;grid-template-columns:22px minmax(0,1fr) 120px 40px;gap:8px;align-items:center}
+.pr .hint{font-weight:700;text-align:right}
+.pr .btn{height:44px;padding:0;font-size:18px}
+#addProd{justify-self:start;height:40px}
+form input[readonly]{background:var(--gl);color:var(--gd);font-weight:600}
+@media(max-width:520px){.pr{grid-template-columns:minmax(0,1fr) 96px 40px}.pr .hint{display:none}}
+.hist{grid-column:1/-1;display:grid;gap:6px}
+.hist div{background:var(--card);border-left:4px solid var(--g);border-radius:6px;padding:8px 10px;font-size:14px}
+.hist time{display:block;font-size:12px;color:var(--mut)}
+.acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:6px}
+.btn.del{color:var(--warn)}
+.err{grid-column:1/-1;color:var(--warn);font-size:14px;margin:0}
+@media(max-width:520px){form{grid-template-columns:1fr}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--blk);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;border-left:5px solid var(--g)}
+</style>
+<div class="ov" id="ov" hidden>
+  <div class="pn" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="ph"><h2 id="mt">Novo lead</h2><button type="button" id="fx" aria-label="Fechar">×</button></div>
+    <form id="f" autocomplete="off">
+      <label class="w">Marca / empresa *<input name="empresa" required></label>
+      <label>Contato<input name="contato"></label>
+      <label>Cargo<input name="cargo" placeholder="Ex.: Sócio, Gerente de marketing"></label>
+      <label>WhatsApp<input name="whats" inputmode="tel"></label>
+      <label>E-mail<input name="email" type="email"></label>
+      <label>CNPJ<input name="cnpj" inputmode="numeric"></label>
+      <label>Origem<select name="origem"></select></label>
+      <div class="prods" id="prods"><div class="prh"><b>Produtos negociados</b><span class="hint">Nome e valor mensal de cada produto</span></div><div id="prodRows"></div><button type="button" class="btn sm" id="addProd">+ Adicionar produto</button><p class="hint" id="prodTot" style="margin:0"></p></div>
+      <label>Nº de produtos a certificar<input name="produtos" type="number" min="1" max="99"><span class="hint" id="faixa">Faixa do plano: —</span></label>
+      <label>Mensalidade proposta (R$)<input name="valor" type="number" min="0" step="0.01"></label>
+      <label>Etapa<select name="etapa"></select></label>
+      <label>Vendedor responsável<select name="respId"></select></label>
+      <label class="w" id="lMot" hidden>Motivo de não ter fechado<select name="motivo"><option value="">—</option><option>Preço</option><option>Sem orçamento agora</option><option>Optou por outra certificação</option><option>Sem resposta</option><option>Receio do resultado da análise</option><option>Outro</option></select></label>
+      <label>Próxima atividade<input name="prox" placeholder="Ex.: Ligar para apresentar proposta"></label>
+      <label>Data<input name="proxData" type="date"></label>
+      <label class="w">Nova anotação<textarea name="nota" placeholder="O que foi conversado, objeções, combinados…"></textarea></label>
+      <div class="hist" id="hist"></div>
+      <p class="hint" id="lockN" hidden style="grid-column:1/-1;font-size:13px;margin:0"></p>
+      <p class="err" id="ferr" hidden></p>
+      <div class="acts"><button type="button" class="btn del" id="fdel">Excluir</button><button class="btn pri" id="fsave">Salvar</button></div>
+    </form>
+  </div>
+</div>
+<style>
+.me{background:none;border:1px solid #555;border-radius:24px;padding:3px 12px 3px 3px;color:#fff;min-height:44px}
+.me:hover{border-color:var(--g)}
+.me small{font:400 12px Inter,sans-serif;color:#cfcaca;margin-left:4px}
+.rep{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto}
+.rh{background:var(--blk);color:#fff;border-bottom:6px solid var(--g);padding:16px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:2}
+.rh .av{width:48px;height:48px;line-height:48px;font-size:16px;border:2px solid var(--g)}
+.rh h2{font-size:clamp(22px,3vw,30px)}
+.rh p{margin:2px 0 0;color:#cfcaca;font-size:14px}
+.rh>div:nth-child(2){flex:1 1 260px}
+.rh .x{background:none;border:1px solid #555;color:#fff;border-radius:8px;height:44px;padding:0 14px;font-weight:600}
+.rb{padding:20px max(4vw,16px) 48px;display:grid;gap:26px;max-width:1240px}
+.rb h3{font-size:20px;margin-bottom:4px}
+.rb .sub{color:var(--mut);font-size:14px;margin:0 0 10px}
+.rk4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.rk4 div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.rk4 div.hi{background:var(--g);border-color:var(--g);color:var(--blk)}
+.rk4 b{display:block;font:800 clamp(20px,2.6vw,28px)/1.1 Montserrat,sans-serif;white-space:nowrap}
+.rk4 span{font-size:13px;color:var(--mut)}.rk4 .hi span{color:#2b3a08}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:200px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 12px 8px}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.bars i{display:block;width:100%;max-width:44px;background:var(--g);border-radius:4px 4px 0 0;min-height:2px}
+.bars i.cur{background:var(--ink)}
+.bars em{font-style:normal;font-size:11px;color:var(--mut);white-space:nowrap}.bars .shm{display:none}
+.bars b{font-size:11px;white-space:nowrap}
+.mon{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+.mon button,.mon span{min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center}
+.mon .ok{background:var(--gl);color:var(--gd);border-color:var(--g)}
+.mon .late{color:var(--warn);border-color:var(--warn)}
+tr.sub td{background:var(--bg)}
+.st-ok{color:var(--gd);font-weight:600}.st-late{color:var(--warn);font-weight:600}
+@media(max-width:600px){.bars{gap:3px;padding-inline:6px}.bars em{font-size:10px}.bars .lgm{display:none}.bars .shm{display:inline}.bars b{display:none}
+ .rh{position:static;padding:14px;gap:10px}.rh .av{width:40px;height:40px;line-height:40px}.rh h2{font-size:21px}.rh p{font-size:13px}
+ .rh .x{height:40px;padding:0 12px;font-size:14px;flex:1 1 auto}
+ .rb{padding:16px 14px 40px;gap:22px}
+ .rk4{grid-template-columns:1fr 1fr;gap:8px}.rk4 div{padding:10px 12px}.rk4 b{font-size:18px;white-space:normal}.rk4 span{font-size:12px}
+ .mst-f select{flex:1 1 45%}.mst-f input{flex:1 1 100%}
+ .pv{width:100%}
+}
+</style>
+<section class="rep" id="rep" hidden role="dialog" aria-modal="true" aria-labelledby="repT"></section>
+
+<style>
+.mst-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mst-f select,.mst-f input{height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 12px;font-size:16px}
+.mst-f input{flex:1 1 200px}
+.pv{width:110px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:16px;text-align:right}
+.btn.ok{background:var(--g);border-color:var(--g);color:var(--blk)}
+.tag{font-size:12px;font-weight:600;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.tag.p{background:var(--gl);color:var(--gd)}.tag.c{background:light-dark(#fff4cc,#3a3214);color:light-dark(#6b5000,#f5d76e)}.tag.a{background:light-dark(#f0eded,#302a2a);color:var(--mut)}.tag.l{background:light-dark(#fbe9e7,#3a1f1c);color:var(--warn)}
+.vf{padding:0!important;margin-top:6px}
+.mbtn{background:var(--g)!important;color:var(--blk)!important;border-color:var(--g)!important;font-family:Montserrat,sans-serif;font-weight:800}
+</style>
+<section class="rep" id="mst" hidden role="dialog" aria-modal="true" aria-labelledby="mstT"></section>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+const ST=[
+ {id:'entramos',n:'Entramos em contato',p:.05,c:'#dcd8d8'},
+ {id:'entrou',n:'Entrou em contato',p:.1,c:'#b9b4b4'},
+ {id:'respondemos',n:'Respondemos',p:.3,c:'#55770F'},
+ {id:'proposta',n:'Enviamos a proposta',p:.6,c:'#8CBE1F'},
+ {id:'ganho',n:'Fechou',p:1,c:'#231F1F'},
+ {id:'perdido',n:'Não fechou',p:0,c:'#b3261e'}];
+const OLD={lead:'entrou',contato:'respondemos',diagnostico:'respondemos',negociacao:'proposta'};
+const norm=d=>({...d,etapa:OLD[d.etapa]||(ST.some(s=>s.id===d.etapa)?d.etapa:'entrou')});
+const nextSt=id=>({entramos:'respondemos',entrou:'respondemos',respondemos:'proposta',proposta:'ganho'})[id];
+const ORIG=['Formulário do site','Prospecção ativa','Indicação','Instagram','Evento / feira','Compare Suplementos','Outro'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>{const v=Math.round((Number(n)||0)*100)/100;return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+(y!==String(new Date().getFullYear())?'/'+y.slice(2):'')};
+const faixa=n=>!n?'—':n<=3?'1 a 3 produtos':n<=7?'4 a 7 produtos':n<=12?'8 a 12 produtos':'Mais de 12 (sob consulta)';
+const ini=s=>(s||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const stN=id=>(ST.find(s=>s.id===id)||ST[0]).n;
+const isOpen=d=>!['ganho','perdido'].includes(d.etapa);
+const sum=a=>Math.round(a.reduce((s,d)=>s+(Number(d.valor)||0),0)*100)/100;
+let fotos={},pays={},payCol=null,isAdmin=false,repUid=null,openRows=new Set(),deals=[],team={members:[],metas:{},names:{}},view='F',db=null,col=null,teamRef=null,user=null,myId=null,editing=null,canWrite=true,P={},cfg={},eq={},eqLoaded=false,repFrom=null;
+
+/* ---------- pessoas ---------- */
+const vreg=id=>{const v=cfg.vendedores&&cfg.vendedores[id];return v&&typeof v==='object'?v:null};
+const nm=id=>(vreg(id)&&typeof vreg(id).nome==='string'&&vreg(id).nome)||(P[id]&&P[id].name)||(typeof team.names[id]==='string'&&team.names[id])||'Vendedor';
+const myName=()=>myId&&nm(myId)!=='Vendedor'?nm(myId):'';
+const okImg=s=>typeof s==='string'&&s.length<200000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+const avImg=(id,cls='av')=>okImg(fotos[id])?`<img class="${cls}" src="${fotos[id]}" alt="">`:P[id]?`<img class="${cls}" src="${esc(P[id].avatarUrl)}" alt="">`:`<span class="${cls}">${esc(ini(nm(id)))}</span>`;
+const respHtml=d=>d.respId?`<span class="rp">${avImg(d.respId)}<span>${esc(d.respId===myId?'Você':nm(d.respId))}</span></span>`:d.resp?`<span class="rp"><span class="av">${esc(ini(d.resp))}</span><span>${esc(d.resp)}</span></span>`:'<span class="chip no">Sem responsável</span>';
+let resolving=false;
+async function resolve(){
+  if(!user||resolving)return;
+  const ids=[...new Set([myId,...team.members,...deals.map(d=>d.respId),...deals.flatMap(d=>(d.hist||[]).map(h=>h.por))].filter(Boolean))];
+  if(ids.every(i=>P[i]))return;
+  resolving=true;try{const r=await user.profiles(ids);const ch=ids.some(i=>!P[i]||P[i].name!==r[i].name);P={...P,...r};if(ch)render()}catch(e){}resolving=false;
+}
+
+/* ---------- armazenamento ---------- */
+const LK='puresafe-crm-local';
+function loadLocal(){try{deals=JSON.parse(localStorage.getItem(LK)||'[]').map(norm)}catch(e){deals=[]}render()}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(deals))}catch(e){}}
+function setSync(on,txt){$('#sync').className='sync'+(on?' on':'');$('#sync span').textContent=txt}
+async function persist(d){
+  if(col){try{await col.doc(d.id).set(d)}catch(e){fail(e);throw e}}
+  else{const i=deals.findIndex(x=>x.id===d.id);if(i<0)deals.push(d);else deals[i]=d;saveLocal();render()}
+}
+async function remove(id){
+  if(col){try{await col.doc(id).delete()}catch(e){fail(e)}}
+  else{deals=deals.filter(x=>x.id!==id);saveLocal();render()}
+}
+let teamBusy=Promise.resolve();
+function rebuildTeam(){
+  const arr=x=>Array.isArray(x)?x.filter(i=>typeof i==='string'):[],oc=new Set(arr(cfg.ocultos));
+  const nomes={};Object.entries(eq).forEach(([k,v])=>{if(v&&typeof v.nome==='string'&&v.nome.trim())nomes[k]=v.nome.trim().slice(0,60)});
+  team={members:[...new Set([...arr(cfg.members),...arr(cfg.extra),...Object.keys(cfg.vendedores&&typeof cfg.vendedores==='object'?cfg.vendedores:{}),...Object.keys(eq)])].filter(i=>!oc.has(i)),metas:cfg.metas&&typeof cfg.metas==='object'?cfg.metas:{},names:{...(cfg.names&&typeof cfg.names==='object'?cfg.names:{}),...nomes}};
+}
+function saveCfg(p){if(!isAdmin){toast('Só administradores alteram a equipe e as metas.');return}cfg={...cfg,...p};rebuildTeam();render();if(!teamRef)return;const s={...cfg};teamBusy=teamBusy.then(()=>teamRef.set(s)).catch(fail)}
+async function saveMe(nome){if(!db||!myId)return;eq={...eq,[myId]:{nome}};rebuildTeam();render();try{await db.doc('equipe/'+myId).set({nome})}catch(e){fail(e)}}
+function syncScroll(){document.body.style.overflow=[LG,$('#rep'),$('#mst'),$('#ov')].some(x=>x&&!x.hidden)?'hidden':''}
+function fail(e){const c=e&&e.code;toast(c==='invalid_argument'?'Você tem acesso só de leitura a este CRM.':c==='quota_exceeded'?'Limite de registros atingido. Exclua negócios antigos.':'Não foi possível salvar. Tente de novo.');if(c==='invalid_argument'){canWrite=false;render()}}
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3200)}
+const stamp=(txt,extra={})=>({t:new Date().toISOString(),txt,...(myId?{por:myId}:{}),...extra});
+
+/* ---------- filtros ---------- */
+function visible(){
+  const q=$('#q').value.trim().toLowerCase(),r=$('#fr').value;
+  return deals.filter(d=>{
+    if(r==='me'&&d.respId!==myId)return false;
+    if(r==='none'&&(d.respId||d.resp))return false;
+    if(r.startsWith('u:')&&d.respId!==r.slice(2))return false;
+    if(r.startsWith('t:')&&d.resp!==r.slice(2))return false;
+    return !q||[d.empresa,d.contato,d.cnpj,d.email,d.whats].join(' ').toLowerCase().includes(q)});
+}
+function stats(id){
+  const ym=today().slice(0,7),t=today(),mine=deals.filter(d=>d.respId===id),open=mine.filter(isOpen);
+  const won=mine.filter(d=>d.etapa==='ganho'),lost=mine.filter(d=>d.etapa==='perdido'),wonM=won.filter(d=>(d.fechado||'').startsWith(ym));
+  return{open,pipe:sum(open),wonM:sum(wonM),wonN:wonM.length,conv:won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100):null,late:open.filter(d=>d.proxData&&d.proxData<t).length,hoje:open.filter(d=>d.proxData===t).length,meta:Number(team.metas[id])||0};
+}
+
+/* ---------- render ---------- */
+function render(){
+  const v=visible(),t=today(),open=v.filter(isOpen);
+  const ym=t.slice(0,7),won=v.filter(d=>d.etapa==='ganho'),lost=v.filter(d=>d.etapa==='perdido');
+  const wonM=won.filter(d=>(d.fechado||'').startsWith(ym));
+  const pond=open.reduce((s,d)=>s+Math.round(Math.round((Number(d.valor)||0)*100)*Math.round(((ST.find(x=>x.id===d.etapa)||{p:0}).p)*100)/100),0)/100;
+  const conv=won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'—';
+  $('#kpis').innerHTML=[
+    ['hi',brl(sum(open)),'pipeline aberto / mês'],['',brl(pond),'previsão ponderada / mês'],['',open.length,'negócios em aberto'],
+    ['',brl(sum(wonM)),`fechado este mês · ${wonM.length} marca${wonM.length===1?'':'s'}`],['',conv,'taxa de conversão'],['',open.filter(d=>d.proxData&&d.proxData<t).length,'atividades atrasadas'],['blue',brl(r2(won.reduce((a,d)=>a+cm(d.valor),0))),'comissão recorrente prevista / mês']
+  ].map(k=>`<div class="kpi ${k[0]}"><b>${esc(k[1])}</b><span>${k[2]}</span></div>`).join('');
+
+  /* quem está usando */
+  if(myId){$('#me').hidden=false;$('#me').innerHTML=avImg(myId)+`<span>${esc(myName()||'Você')}</span><small>· Meu relatório</small>`}
+  const day=$('#day');
+  if(myId){
+    const s=stats(myId),pct=s.meta?Math.round(s.wonM/s.meta*100):0,first=myName().split(' ')[0];
+    day.hidden=false;
+    day.innerHTML=`<div><h2>${first?'Olá, '+esc(first):'Seu dia'}</h2><p>${s.late?`<b style="color:var(--warn)">${s.late} atrasada${s.late>1?'s':''}</b> · `:''}${s.hoje} para hoje · ${s.open.length} negócio${s.open.length===1?'':'s'} seu${s.open.length===1?'':'s'} em aberto · ${brl(s.pipe)}/mês no funil</p></div>
+      <div><div class="mt"><span>Meta do mês: <b>${s.meta?brl(s.meta):'não definida'}</b></span><span><b>${brl(s.wonM)}</b> fechados${s.meta?' · '+pct+'%':''}</span></div><div class="meter"><i style="width:${Math.min(100,pct)}%"></i></div></div>
+      <button class="btn" id="mine">${$('#fr').value==='me'?'Ver todos os negócios':'Ver só os meus'}</button>`;
+  } else day.hidden=true;
+
+  /* filtro de responsável */
+  const cur=$('#fr').value, legacy=[...new Set(deals.filter(d=>!d.respId&&d.resp).map(d=>d.resp))];
+  $('#fr').innerHTML='<option value="">Todos os responsáveis</option>'+(myId?'<option value="me">Meus negócios</option>':'')+'<option value="none">Sem responsável</option>'
+    +team.members.filter(i=>i!==myId).map(i=>`<option value="u:${esc(i)}">${esc(nm(i))}</option>`).join('')+legacy.map(r=>`<option value="t:${esc(r)}">${esc(r)}</option>`).join('');
+  $('#fr').value=[...$('#fr').options].some(o=>o.value===cur)?cur:'';
+  $('#novo').hidden=!canWrite;
+
+  /* funil */
+  $('#board').innerHTML=ST.map(s=>{
+    const ds=v.filter(d=>d.etapa===s.id).sort((a,b)=>(a.proxData||'9').localeCompare(b.proxData||'9'));
+    return `<section class="col" data-st="${s.id}" aria-label="${s.n}"><div class="ch" style="--c:${s.c}"><h3>${s.n}<em>${ds.length}</em></h3><small>${brl(sum(ds))} / mês${s.p&&s.p<1?' · '+Math.round(s.p*100)+'% de chance':''}</small></div><div class="cards">${
+      ds.map(card).join('')||'<div class="empty">Arraste um negócio para cá</div>'}</div></section>`}).join('');
+
+  /* lista */
+  $('#list').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Marca</th><th>Etapa</th><th>Contato</th><th class="n">Produtos</th><th class="n">Mensalidade</th><th>Responsável</th><th>Próxima atividade</th></tr></thead><tbody>${
+    v.slice().sort((a,b)=>ST.findIndex(s=>s.id===a.etapa)-ST.findIndex(s=>s.id===b.etapa)).map(d=>`<tr data-id="${esc(d.id)}"><td><b>${esc(d.empresa)}</b></td><td>${esc(stN(d.etapa))}</td><td>${esc(d.contato)}</td><td class="n">${esc(d.produtos||'')}</td><td class="n">${d.valor?brl(d.valor):''}</td><td>${respHtml(d)}</td><td>${esc(d.prox||'')}${d.proxData?' · '+fdate(d.proxData):''}</td></tr>`).join('')||'<tr><td colspan="7">Nenhum negócio encontrado.</td></tr>'}</tbody></table></div>`;
+
+  renderTeam();
+
+  /* agenda */
+  const meOnly=$('#fr').value==='me';
+  $('#agT').textContent=meOnly?'Minhas próximas atividades':'Próximas atividades';
+  const ag=open.filter(d=>d.proxData).sort((a,b)=>a.proxData.localeCompare(b.proxData)).slice(0,15);
+  $('#agenda').innerHTML=ag.map(d=>{const l=d.proxData<t;return `<li><button data-id="${esc(d.id)}"><span class="d${l?' late':''}">${d.proxData===t?'Hoje':l?'Atrasada · '+fdate(d.proxData):fdate(d.proxData)}</span><span><b>${esc(d.empresa)}</b> — ${esc(d.prox||'Sem descrição')}</span>${respHtml(d)}</button></li>`}).join('')||'<li class="empty">Nenhuma atividade agendada. Defina a próxima atividade em cada negócio para não perder o follow-up.</li>';
+  renderRep();renderMst();
+  $('#mstBtn').hidden=!isAdmin;
+  resolve();
+}
+function card(d){
+  const t=today(),l=d.proxData&&d.proxData<t&&isOpen(d),nx=nextSt(d.etapa);
+  return `<div class="cd${myId&&d.respId===myId?' mine':''}" role="button" tabindex="0" draggable="${canWrite&&(isAdmin||d.etapa!=='ganho')}" data-id="${esc(d.id)}"><h4>${esc(d.empresa)}</h4><div class="ct">${esc(d.contato||'Sem contato')}${d.cargo?' · '+esc(d.cargo):''}</div>${Array.isArray(d.itens)&&d.itens.length?`<div class="ct" style="margin-top:4px">${esc(d.itens.map(p=>p.nome).filter(Boolean).join(' · '))}</div>`:''}<div class="row">${Number(d.produtos)?`<span class="chip">${esc(faixa(Number(d.produtos)))}</span>`:'<span></span>'}<span class="val">${d.valor?brl(d.valor)+'/mês':'Sem valor'}</span></div><div class="row">${respHtml(d)}</div>${
+    d.etapa==='perdido'&&d.motivo?`<div class="nx">Motivo: ${esc(d.motivo)}</div>`:d.prox||d.proxData?`<div class="nx${l?' late':''}">${l?'Atrasada · ':''}${esc(d.prox||'Atividade')}${d.proxData?' · '+fdate(d.proxData):''}</div>`:''}${nx&&canWrite?`<button class="adv" data-id="${esc(d.id)}" data-to="${nx}">Avançar para “${stN(nx)}” →</button>`:''}</div>`;
+}
+function renderTeam(){
+  const ids=team.members.slice();
+  const rows=ids.map(id=>({id,...stats(id)})).sort((a,b)=>b.wonM-a.wonM||b.pipe-a.pipe);
+  $('#rank').innerHTML=rows.length?`<table class="stack"><thead><tr><th>#</th><th>Vendedor</th><th class="n">Fechado no mês</th><th>Meta</th><th class="n">Em aberto</th><th class="n">Pipeline / mês</th><th class="n">Conversão</th><th class="n">Atrasadas</th><th></th></tr></thead><tbody>${
+    rows.map((r,i)=>{const pct=r.meta?Math.min(100,Math.round(r.wonM/r.meta*100)):0,pctR=r.meta?Math.round(r.wonM/r.meta*100):null;return `<tr><td><span class="rk">${i+1}º</span></td><td><span class="pp">${avImg(r.id)}${r.id===myId||isAdmin?`<button class="btn sm" data-rep="${esc(r.id)}" style="border:0;background:none;padding:0;text-decoration:underline;font-weight:600">${esc(r.id===myId?nm(r.id)+' (você)':nm(r.id))}</button>`:`<span>${esc(nm(r.id))}</span>`}</span></td><td class="n"><b>${brl(r.wonM)}</b> · ${r.wonN}</td><td class="mc"><input class="meta" type="number" min="0" step="0.01" data-meta="${esc(r.id)}" value="${r.meta||''}" placeholder="R$" aria-label="Meta de ${esc(nm(r.id))}"${isAdmin?'':' disabled'}><div class="meter"><i style="width:${pct}%"></i></div>${pctR!=null?`<small style="color:var(--mut)">${pctR}% da meta</small>`:''}</td><td class="n">${r.open.length}</td><td class="n">${brl(r.pipe)}</td><td class="n">${r.conv==null?'—':r.conv+'%'}</td><td class="n"${r.late?' style="color:var(--warn);font-weight:600"':''}>${r.late}</td><td>${isAdmin&&r.id!==myId?`<button class="btn sm" data-rm="${esc(r.id)}">Remover</button>`:''}</td></tr>`}).join('')}</tbody></table>`
+    :`<div class="empty">${user?'Ninguém na equipe ainda. Cadastre os vendedores no Acesso master.':'A equipe aparece quando o CRM é aberto pelo Claude com contas da organização.'}</div>`;
+  const un=deals.filter(d=>isOpen(d)&&!d.respId);
+  $('#distSub').textContent=un.length?`${un.length} negócio${un.length>1?'s':''} em aberto sem vendedor. ${isAdmin?'Escolha quem vai atender.':'Você pode ficar com um deles; só administradores distribuem para outros vendedores.'}`:'Todos os negócios em aberto têm um vendedor responsável.';
+  const opts=isAdmin?ids.map(i=>`<option value="${esc(i)}">${esc(nm(i))}</option>`).join(''):(myId?`<option value="${esc(myId)}">Ficar com este lead</option>`:'');
+  $('#addSec').hidden=true;
+  $('#dist').innerHTML=un.map(d=>`<div><span><b>${esc(d.empresa)}</b> · ${esc(stN(d.etapa))}${d.resp?' · antes: '+esc(d.resp):''}</span><select data-assign="${esc(d.id)}" aria-label="Vendedor para ${esc(d.empresa)}"${canWrite&&opts?'':' disabled'}><option value="">Atribuir a…</option>${opts}</select></div>`).join('');
+}
+
+/* ---------- arrastar e soltar ---------- */
+let dragId=null;
+const B=$('#board');
+B.addEventListener('dragstart',e=>{const c=e.target.closest('.cd');if(!c)return;dragId=c.dataset.id;c.classList.add('drag');e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'});
+B.addEventListener('dragend',()=>{document.querySelectorAll('.cd.drag,.col.over').forEach(x=>x.classList.remove('drag','over'))});
+B.addEventListener('dragover',e=>{const c=e.target.closest('.col');if(!c||!dragId)return;e.preventDefault();document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+B.addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
+B.addEventListener('drop',async e=>{const c=e.target.closest('.col');if(!c)return;e.preventDefault();c.classList.remove('over');const d=deals.find(x=>x.id===dragId);dragId=null;if(!d||d.etapa===c.dataset.st)return;if(!podeMover(d))return;if(!isAdmin&&d.etapa==='ganho'){toast('Só administradores tiram uma marca de “Fechou”.');return}
+  const st=c.dataset.st;if(st==='perdido'){openWith(d,st,'');return}if(st==='ganho'&&!(Number(d.valor)>0)){openWith(d,st,NEEDV);return}const nd=move(d,st);try{await persist(nd);st==='ganho'?fechou(nd):toast(`${nd.empresa} → ${stN(st)}`)}catch(e){}});
+const NEEDV='Para fechar, informe a mensalidade: a marca paga a primeira na adesão.';
+function openWith(d,st,msg){open_(d);F.elements.etapa.value=st;$('#lMot').hidden=st!=='perdido';if(msg){$('#ferr').textContent=msg;$('#ferr').hidden=false;setTimeout(()=>F.elements.valor.focus(),60)}}
+function autoVinculo(nd){if(!nd.respId&&myId){nd.respId=myId;nd.resp='';nd.hist=(nd.hist||[]).concat(stamp('',{tipo:'resp',uid:myId,auto:true}))}}
+function podeMover(d){if(isAdmin||!d.respId||d.respId===myId)return true;toast(`${d.empresa} é de ${nm(d.respId)}. Só o vendedor dela ou um administrador muda a etapa.`);return false}
+function move(d,st){const nd=JSON.parse(JSON.stringify(d));nd.hist=(nd.hist||[]).concat(stamp(`Etapa: ${stN(d.etapa)} → ${stN(st)}`));nd.etapa=st;autoVinculo(nd);if(st==='ganho'){nd.fechado=today();marcarAdesao(nd)}nd.atualizado=new Date().toISOString();return nd}
+B.addEventListener('keydown',e=>{const c=e.target.closest('.cd');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openId(c.dataset.id)}});
+
+/* ---------- formulário ---------- */
+const F=$('#f');
+F.elements.origem.innerHTML=ORIG.map(o=>`<option>${o}</option>`).join('');
+F.elements.etapa.innerHTML=ST.map(s=>`<option value="${s.id}">${s.n}</option>`).join('');
+F.elements.produtos.addEventListener('input',()=>$('#faixa').textContent='Faixa do plano: '+faixa(Number(F.elements.produtos.value)));
+F.elements.etapa.addEventListener('change',()=>$('#lMot').hidden=F.elements.etapa.value!=='perdido');
+function prodRow(i,p){return `<div class="pr"><span class="hint">${i+1}.</span><input data-pn maxlength="80" placeholder="Produto ${i+1}" value="${esc(p.nome||'')}" aria-label="Nome do produto ${i+1}"><input data-pvv type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$ / mês" value="${p.valor?esc(p.valor):''}" aria-label="Valor mensal do produto ${i+1}"><button type="button" class="btn" data-prm aria-label="Remover produto ${i+1}">×</button></div>`}
+function rawProds(){return [...document.querySelectorAll('#prodRows .pr')].map(r=>({nome:r.querySelector('[data-pn]').value.trim().slice(0,80),valor:r2(Math.max(0,Number(r.querySelector('[data-pvv]').value)||0))}))}
+const readProds=()=>rawProds().filter(p=>p.nome||p.valor);
+function setProds(list){const l=list.slice();while(l.length<3)l.push({});$('#prodRows').innerHTML=l.map((p,i)=>prodRow(i,p)).join('');syncProds()}
+function syncProds(){
+  const ps=readProds(),any=ps.length>0,tot=r2(ps.reduce((a,p)=>a+p.valor,0)),V=F.elements.valor,N=F.elements.produtos;
+  if(any&&!V.disabled){V.value=tot||'';N.value=ps.filter(p=>p.nome).length||''}
+  V.readOnly=any;N.readOnly=any;
+  $('#prodTot').textContent=any?`Total: ${brl(tot)}/mês em ${ps.length} produto${ps.length>1?'s':''}. A mensalidade e o nº de produtos abaixo são calculados por esta lista.`:'A mensalidade da marca é a soma dos valores dos produtos.';
+  $('#faixa').textContent='Faixa do plano: '+faixa(Number(N.value));
+}
+$('#prodRows').addEventListener('input',syncProds);
+$('#prodRows').addEventListener('click',e=>{const b=e.target.closest('[data-prm]');if(!b)return;const rows=[...document.querySelectorAll('#prodRows .pr')],i=rows.indexOf(b.closest('.pr')),l=rawProds();l.splice(i,1);setProds(l)});
+$('#addProd').addEventListener('click',()=>{const l=rawProds();l.push({});setProds(l);const ns=document.querySelectorAll('#prodRows [data-pn]');ns[ns.length-1].focus()});
+function histTxt(h){return h.tipo==='resp'?(h.uid?'Responsável: '+nm(h.uid)+(h.auto?' (vinculado automaticamente)':''):'Responsável removido'):h.txt}
+function open_(d){
+  editing=d;const novo=!d||!d.id;
+  $('#mt').textContent=novo?'Novo lead':d.empresa;
+  F.reset();
+  const x=d||{etapa:'entrou',origem:ORIG[0],respId:myId||''};
+  const ids=isAdmin?[...new Set([...team.members,x.respId].filter(Boolean))]:[...new Set([myId,x.respId].filter(Boolean))];
+  F.elements.respId.innerHTML=(isAdmin?'<option value="">Sem responsável</option>':'')+ids.map(i=>`<option value="${esc(i)}">${esc(i===myId?nm(i)+' (você)':nm(i))}</option>`).join('');
+  ['empresa','contato','cargo','whats','email','cnpj','origem','produtos','valor','etapa','prox','proxData','motivo'].forEach(k=>{if(x[k]!=null)F.elements[k].value=x[k]});
+  F.elements.respId.value=x.respId||(isAdmin?'':myId||'');
+  const lock=!isAdmin&&!novo&&x.etapa==='ganho';
+  const alheio=!isAdmin&&!novo&&!!x.respId&&x.respId!==myId;
+  F.elements.valor.disabled=lock;F.elements.etapa.disabled=lock||alheio;
+  setProds(Array.isArray(x.itens)?x.itens.filter(p=>p&&typeof p==='object').map(p=>({nome:String(p.nome||''),valor:Number(p.valor)||0})):[]);
+  document.querySelectorAll('#prods input,#prods button').forEach(el=>el.disabled=lock);
+  F.elements.respId.disabled=!isAdmin&&(lock||!!(x.respId&&x.respId!==myId));
+  $('#lockN').hidden=!(lock||F.elements.respId.disabled);
+  $('#lockN').textContent=lock?'Marca fechada: mensalidade, etapa e vendedor só podem ser alterados por um administrador, porque afetam boletos e comissões.':'Este negócio é de outro vendedor: só ele ou um administrador mudam a etapa e o responsável.';
+  $('#faixa').textContent='Faixa do plano: '+faixa(Number(x.produtos));
+  $('#lMot').hidden=F.elements.etapa.value!=='perdido';
+  $('#hist').innerHTML=(x.hist||[]).slice().reverse().map(h=>`<div><time>${esc(new Date(h.t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}${h.por?' · '+esc(h.por===myId?'você':nm(h.por)):''}</time>${esc(histTxt(h))}</div>`).join('');
+  $('#fdel').hidden=novo||!canWrite||!isAdmin;$('#fsave').hidden=!canWrite;$('#ferr').hidden=true;
+  $('#ov').hidden=false;syncScroll();setTimeout(()=>F.elements.empresa.focus(),30);
+}
+function close_(){$('#ov').hidden=true;editing=null;syncScroll()}
+F.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=Object.fromEntries(new FormData(F));
+  ['respId','etapa','valor'].forEach(k=>{if(F.elements[k].disabled)v[k]=editing&&editing[k]!=null?String(editing[k]):''});
+  if(!v.empresa.trim()){$('#ferr').textContent='Informe a marca ou empresa.';$('#ferr').hidden=false;return}
+  const itens=F.elements.valor.disabled&&editing?(editing.itens||[]):readProds();
+  if(itens.some(p=>p.valor&&!p.nome)){$('#ferr').textContent='Informe o nome de cada produto que tem valor.';$('#ferr').hidden=false;return}
+  if(v.etapa==='ganho'&&!(Number(v.valor)>0)){$('#ferr').textContent=NEEDV;$('#ferr').hidden=false;F.elements.valor.focus();return}
+  if(v.etapa==='perdido'&&!v.motivo){$('#ferr').textContent='Escolha o motivo de não ter fechado.';$('#ferr').hidden=false;return}
+  const old=editing&&editing.id?editing:null;
+  const base=old?JSON.parse(JSON.stringify(old)):{id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:new Date().toISOString(),hist:[stamp('Lead criado')]};
+  const hist=base.hist||[];
+  if(old&&old.etapa!==v.etapa)hist.push(stamp(`Etapa: ${stN(old.etapa)} → ${stN(v.etapa)}`));
+  if((old?old.respId||'':'')!==v.respId&&(old||v.respId))hist.push(stamp('',{tipo:'resp',uid:v.respId||null}));
+  if(v.nota.trim())hist.push(stamp(v.nota.trim()));
+  delete v.nota;
+  const d={...base,...v,itens,produtos:v.produtos?Number(v.produtos):null,valor:v.valor?r2(v.valor):null,hist,atualizado:new Date().toISOString()};
+  if(!d.respId&&myId&&(!old||old.etapa!==d.etapa)&&(!isAdmin||old)){d.respId=myId;d.hist=d.hist.concat(stamp('',{tipo:'resp',uid:myId,auto:true}))}
+  if(d.respId)d.resp='';
+  if(d.etapa==='ganho'&&(!old||old.etapa!=='ganho'||!d.fechado)){d.fechado=today();marcarAdesao(d)}
+  if(d.etapa!=='perdido')d.motivo='';
+  try{await persist(d);close_();if(d.etapa==='ganho'&&(!old||old.etapa!=='ganho'))fechou(d);else toast('Salvo.')}catch(e){}
+});
+$('#fdel').addEventListener('click',async()=>{const b=$('#fdel');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';setTimeout(()=>{b.dataset.c='';b.textContent='Excluir'},4000);return}b.dataset.c='';b.textContent='Excluir';const id=editing.id;close_();await remove(id);toast('Negócio excluído.')});
+$('#fx').addEventListener('click',close_);
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close_()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close_()});
+
+/* ---------- equipe ---------- */
+$('#team').addEventListener('change',async e=>{
+  const m=e.target.dataset.meta,a=e.target.dataset.assign;
+  if(m){saveCfg({metas:{...(cfg.metas||{}),[m]:Math.max(0,Number(e.target.value)||0)}})}
+  if(a&&e.target.value){const d=deals.find(x=>x.id===a);if(!d)return;if(!isAdmin&&(e.target.value!==myId||d.respId)){toast('Só administradores distribuem leads para outros vendedores.');render();return}const nd=JSON.parse(JSON.stringify(d));nd.respId=e.target.value;nd.resp='';nd.hist=(nd.hist||[]).concat(stamp('',{tipo:'resp',uid:nd.respId}));try{await persist(nd);toast(`${d.empresa} → ${nm(nd.respId)}`)}catch(err){}}
+});
+$('#team').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(!r)return;const id=r.dataset.rm;
+  if(r.dataset.c!=='1'){r.dataset.c='1';r.textContent='Confirmar';setTimeout(()=>{r.dataset.c='';r.textContent='Remover'},4000);return}
+  saveCfg({ocultos:[...new Set([...(cfg.ocultos||[]),id])],extra:(cfg.extra||[]).filter(x=>x!==id),members:(cfg.members||[]).filter(x=>x!==id)});toast('Vendedor removido da equipe. Os negócios dele continuam com ele.')});
+const S=$('#srch'),H=$('#hits');
+async function doSearch(){if(!user){H.hidden=true;return}const r=await user.search(S.value.trim());const hs=r.filter(p=>!team.members.includes(p.id));
+  H.innerHTML=hs.map(p=>`<button data-add="${esc(p.id)}"><img class="av" src="${esc(p.avatarUrl)}" alt=""><span>${esc(p.name)}</span></button>`).join('')||`<div class="empty">${S.value?'Ninguém encontrado.':'Digite um nome.'}</div>`;H.hidden=false;
+  r.forEach(p=>P[p.id]=p)}
+S.addEventListener('input',doSearch);S.addEventListener('focus',doSearch);
+S.addEventListener('blur',()=>setTimeout(()=>H.hidden=true,200));
+H.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;saveCfg({extra:[...new Set([...(cfg.extra||[]),b.dataset.add])],ocultos:(cfg.ocultos||[]).filter(x=>x!==b.dataset.add)});S.value='';H.hidden=true;toast('Vendedor adicionado.')});
+
+/* ---------- eventos gerais ---------- */
+const openId=id=>{const d=deals.find(x=>x.id===id);if(d)open_(d)};
+document.body.addEventListener('click',async e=>{
+  const a=e.target.closest('.adv');
+  if(a){e.stopPropagation();const d=deals.find(x=>x.id===a.dataset.id),st=a.dataset.to;if(!d||!podeMover(d))return;if(st==='ganho'&&!(Number(d.valor)>0)){openWith(d,st,NEEDV);return}const nd=move(d,st);try{await persist(nd);st==='ganho'?fechou(nd):toast(`${d.empresa} → ${stN(st)}`)}catch(err){}return}
+  if(e.target.closest('#mine')){$('#fr').value=$('#fr').value==='me'?'':'me';render();return}
+  const el=e.target.closest('.cd,#list tbody tr[data-id],#agenda button');if(el)openId(el.dataset.id)});
+$('#novo').addEventListener('click',()=>open_(null));
+$('#q').addEventListener('input',render);$('#fr').addEventListener('change',render);
+function setView(x){view=x;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===x));$('#board').hidden=x!=='F';$('#list').hidden=x!=='L';$('#team').hidden=x!=='E';try{localStorage.setItem('puresafe-crm-view',x)}catch(e){}}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+try{const sv=localStorage.getItem('puresafe-crm-view');if(sv)setView(sv)}catch(e){}
+$('#csv').addEventListener('click',async()=>{
+  const cols=['empresa','cnpj','contato','cargo','whats','email','origem','produtos','itens','valor','etapa','resp','prox','proxData','motivo'];
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const LB={empresa:'Marca',cnpj:'CNPJ',contato:'Contato',cargo:'Cargo',whats:'WhatsApp',email:'E-mail',origem:'Origem',produtos:'Nº de produtos',itens:'Produtos negociados',valor:'Mensalidade (R$)',etapa:'Etapa',resp:'Vendedor',prox:'Próxima atividade',proxData:'Data da atividade',motivo:'Motivo de não fechar'};
+  const txt=[cols.map(c=>LB[c]||c).join(';')].concat(visible().map(d=>cols.map(c=>q(c==='etapa'?stN(d[c]):c==='resp'?(d.respId?nm(d.respId):d.resp):c==='itens'?(Array.isArray(d.itens)?d.itens.map(p=>`${p.nome} (${brl(p.valor)})`).join(', '):''):c==='valor'?(d.valor!=null?String(d.valor).replace('.',','):''):d[c])).join(';'))).join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('CSV copiado: cole no Excel ou Google Sheets.')}catch(e){toast('O navegador bloqueou a cópia.')}
+});
+
+/* ---------- relatório do vendedor ---------- */
+const COM_PCT=10,COM=COM_PCT/100;
+const cm=v=>Math.round(Math.round((Number(v)||0)*100)*COM_PCT/100)/100; /* comissão de um boleto: 10% calculado em centavos inteiros */
+const r2=v=>Math.round((Number(v)||0)*100)/100;
+const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mName=ym=>{const[y,m]=ym.split('-');return MN[m-1]+'/'+y.slice(2)};
+const months=(a,b)=>{const r=[];let[y,m]=a.split('-').map(Number);const[ty,tm]=b.split('-').map(Number);while((y<ty||(y===ty&&m<=tm))&&r.length<120){r.push(y+'-'+String(m).padStart(2,'0'));if(++m>12){m=1;y++}}return r};
+const shift=(ym,k)=>{let[y,m]=ym.split('-').map(Number);m+=k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+String(m).padStart(2,'0')};
+const dealById=id=>deals.find(x=>x.id===id);
+/* um boleto pago: registro do financeiro ou, no mês do fechamento, a adesão registrada automaticamente na marca */
+const paid=(id,ym)=>{const r=pays[id]&&pays[id].meses&&pays[id].meses[ym];if(r&&r.pago)return r;const d=dealById(id),a=d&&d.adesao;return a&&a.pago&&a.ym===ym&&Number(a.valor)>0?{valor:a.valor,pago:a.pago,vend:a.vend||null,adesao:true,auto:true}:null};
+/* todos os boletos pagos: [{id, ym, r}] */
+function allPaid(){const out=[],seen=new Set();for(const[id,p]of Object.entries(pays))for(const[ym,r]of Object.entries((p&&p.meses)||{}))if(r&&r.pago){out.push({id,ym,r});seen.add(id+'|'+ym)}
+  for(const d of deals){const a=d.adesao;if(a&&a.pago&&typeof a.ym==='string'&&Number(a.valor)>0&&!seen.has(d.id+'|'+a.ym))out.push({id:d.id,ym:a.ym,r:{valor:a.valor,pago:a.pago,vend:a.vend||null,adesao:true,auto:true}})}return out}
+const adYm=d=>(d.fechado||today()).slice(0,7);
+const isLate=(d,m,cur)=>m<cur&&m!==adYm(d)&&!paid(d.id,m);
+/* fechamento: a adesão é registrada como paga e a comissão liberada na hora, para quem estiver vinculado à marca */
+function marcarAdesao(nd){nd.adesao={ym:adYm(nd),valor:r2(nd.valor),pago:today(),vend:nd.respId||null,...(myId?{por:myId}:{})}}
+function fechou(d){toast(`${d.empresa} fechou! Adesão de ${brl(d.valor)} paga e comissão de ${brl(cm(d.valor))} liberada${d.respId?' para '+(d.respId===myId?'você':nm(d.respId)):''}.`)}
+function openRep(uid,from){repUid=uid;repFrom=from||null;$('#rep').hidden=false;syncScroll();renderRep();$('#rep').scrollTop=0}
+function closeRep(){repUid=null;$('#rep').hidden=true;syncScroll();if(repFrom==='mst'){repFrom=null;openMst()}}
+function renderRep(){
+  if(!repUid)return;
+  const uid=repUid,cur=today().slice(0,7),s=stats(uid);
+  const cart=deals.filter(d=>d.etapa==='ganho'&&d.respId===uid).sort((a,b)=>(b.fechado||'').localeCompare(a.fechado||''));
+  const mrr=sum(cart),byM={};
+  for(const{id:did,ym,r}of allPaid()){if(r.vend!==uid)continue;const d=dealById(did);(byM[ym]=byM[ym]||{n:0,v:0,c:0,m:[]});byM[ym].n++;byM[ym].v=r2(byM[ym].v+(Number(r.valor)||0));byM[ym].c=r2(byM[ym].c+cm(r.valor));byM[ym].m.push(d?d.empresa:'Marca excluída')}
+  const tot=r2(Object.values(byM).reduce((a,b)=>a+b.c,0));
+  let late=0;cart.forEach(d=>months(shift(adYm(d),1),shift(cur,-1)).forEach(ym=>{if(!paid(d.id,ym))late++}));
+  const last12=months(shift(cur,-11),cur),mx=Math.max(1,...last12.map(m=>(byM[m]?byM[m].c:0)));
+  const won=deals.filter(d=>d.respId===uid&&d.etapa==='ganho'),wonByM={};won.forEach(d=>{const k=(d.fechado||'').slice(0,7);if(k)wonByM[k]=(wonByM[k]||0)+1});
+  const hist=Object.keys(byM).sort().reverse(),first=nm(uid).split(' ')[0];
+  $('#rep').innerHTML=`<div class="rh">${avImg(uid)}<div><h2 id="repT">${esc(nm(uid))}</h2><p>Relatório de vendas e comissões · 10% recorrente sobre cada boleto mensal pago</p></div>${uid===myId&&db?`<button class="x" style="margin-left:0" data-foto>${okImg(fotos[uid])?'Trocar foto':'Adicionar foto'}</button>${okImg(fotos[uid])?'<button class="x" style="margin-left:0" data-foto-rm>Remover foto</button>':''}`:''}${dl?'<button class="x" data-pdf>Baixar PDF</button>':''}<button class="x" style="margin-left:0" id="repX">${repFrom==='mst'?'Voltar ao financeiro':'Voltar ao CRM'}</button></div>
+  <div class="rb">
+   <div class="rk4">
+    <div class="hi"><b>${brl((byM[cur]?byM[cur].c:0))}</b><span>comissão recebida em ${mName(cur)}</span></div>
+    <div><b>${brl(r2(cart.reduce((a,d)=>a+cm(d.valor),0)))}</b><span>comissão recorrente prevista / mês</span></div>
+    <div><b>${cart.length}</b><span>marca${cart.length===1?'':'s'} na carteira · ${brl(mrr)}/mês</span></div>
+    <div><b>${brl(tot)}</b><span>comissão total recebida</span></div>
+    <div><b${late?' style="color:var(--warn)"':''}>${late}</b><span>boleto${late===1?'':'s'} em atraso na carteira</span></div>
+   </div>
+   <div><h3>Comissão recebida por mês</h3><p class="sub">Últimos 12 meses: 10% do valor dos boletos pagos pelas marcas da carteira.</p>
+    <div class="bars">${last12.map(m=>{const v=(byM[m]?byM[m].c:0);return `<div title="${mName(m)}: ${brl(v)}"><b>${v?brl(v).replace('R$ ',''):''}</b><i class="${m===cur?'cur':''}" style="height:${Math.round(v/mx*140)}px"></i><em><span class="lgm">${mName(m)}</span><span class="shm">${MN[Number(m.slice(5))-1]}</span></em></div>`}).join('')}</div></div>
+   <div><h3>Carteira de marcas</h3><p class="sub">${isAdmin?'Clique em “Boletos” para marcar os meses pagos. Só administradores podem marcar pagamentos.':'Os pagamentos são marcados pelo administrador quando o boleto é compensado.'}</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Marca</th><th>Fechada em</th><th class="n">Mensalidade</th><th class="n">Comissão / mês</th><th>${mName(cur)}</th><th class="n">Em atraso</th><th></th></tr></thead><tbody>${
+     cart.map(d=>{const ms=months((d.fechado||cur).slice(0,7),cur),lt=ms.filter(m=>isLate(d,m,cur)).length,pc=paid(d.id,cur),op=openRows.has(d.id);
+      return `<tr><td><b>${esc(d.empresa)}</b></td><td>${esc(fdate(d.fechado||''))}</td><td class="n">${d.valor?brl(d.valor):'—'}</td><td class="n">${brl(cm(d.valor))}</td><td>${pc?'<span class="st-ok">Pago'+(cur===adYm(d)?' na adesão':'')+'</span>':cur===adYm(d)?'Adesão a confirmar':'Aguardando'}</td><td class="n${lt?' st-late':''}">${lt}</td><td><button class="btn sm" data-rows="${esc(d.id)}" aria-expanded="${op}">Boletos ${op?'▴':'▾'}</button></td></tr>${
+       op?`<tr class="sub"><td colspan="7"><div class="mon">${ms.slice().reverse().map(m=>{const r=paid(d.id,m),ad=m===adYm(d),cls=r?'ok':ad?'':m<cur?'late':'';const lb=`${mName(m)}${ad?' (adesão)':''} · ${r?'pago '+brl(r.valor):ad?'a confirmar':m<cur?'em atraso':'aberto'}`;return isAdmin?`<button class="${cls}" data-pay="${esc(d.id)}" data-m="${m}" aria-pressed="${!!r}">${lb}</button>`:`<span class="${cls}">${lb}</span>`}).join('')}</div>${d.valor?'':'<p class="sub" style="color:var(--warn)">Defina a mensalidade na ficha da marca para calcular a comissão.</p>'}</td></tr>`:''}`}).join('')||'<tr><td colspan="7">Nenhuma marca fechada ainda. Quando um negócio vai para “Fechou”, ele entra aqui.</td></tr>'}</tbody></table></div></div>
+   <div><h3>Histórico de recebimentos</h3><p class="sub">Mês a mês: boletos pagos pela carteira e a comissão correspondente.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th class="n">Boletos pagos</th><th>Marcas</th><th class="n">Valor recebido</th><th class="n">Comissão (10%)</th></tr></thead><tbody>${
+     hist.map(m=>`<tr><td><b>${mName(m)}</b></td><td class="n">${byM[m].n}</td><td>${esc(byM[m].m.join(', '))}</td><td class="n">${brl(byM[m].v)}</td><td class="n"><b>${brl(byM[m].c)}</b></td></tr>`).join('')||'<tr><td colspan="5">Nenhum boleto pago registrado ainda.</td></tr>'}</tbody></table></div></div>
+   <div><h3>Vendas</h3><p class="sub">Desempenho comercial de ${esc(first)}.</p>
+    <div class="rk4"><div><b>${s.open.length}</b><span>negócios em aberto · ${brl(s.pipe)}/mês</span></div><div><b>${brl(s.wonM)}</b><span>fechados em ${mName(cur)} · ${s.wonN} marca${s.wonN===1?'':'s'}</span></div><div><b>${won.length}</b><span>fechados no total</span></div><div><b>${s.conv==null?'—':s.conv+'%'}</b><span>taxa de conversão</span></div></div>
+    ${Object.keys(wonByM).length?`<p class="sub" style="margin-top:10px">Fechamentos por mês: ${Object.keys(wonByM).sort().reverse().map(k=>`${mName(k)} (${wonByM[k]})`).join(' · ')}</p>`:''}
+   </div>
+  </div>`;
+}
+async function togglePay(id,ym){
+  if(!isAdmin||!payCol)return;const d=deals.find(x=>x.id===id);if(!d)return;
+  const pr=paid(id,ym);if(pr&&pr.auto){const nd=JSON.parse(JSON.stringify(d));nd.adesao=null;nd.hist=(nd.hist||[]).concat(stamp(`Adesão de ${mName(ym)} desfeita pelo financeiro`));try{await persist(nd)}catch(e){}return}
+  const meses={...((pays[id]&&pays[id].meses)||{})};
+  if(meses[ym]&&meses[ym].pago)delete meses[ym];else meses[ym]={valor:Number(d.valor)||0,pago:today(),vend:d.respId||null,...(myId?{por:myId}:{})};
+  pays={...pays,[id]:{meses}};renderRep();
+  try{await payCol.doc(id).set({meses})}catch(e){fail(e)}
+}
+$('#rep').addEventListener('click',e=>{
+  if(e.target.closest('#repX')){closeRep();return}
+  const r=e.target.closest('[data-rows]');if(r){const id=r.dataset.rows;openRows.has(id)?openRows.delete(id):openRows.add(id);renderRep();return}
+  const p=e.target.closest('[data-pay]');if(p)togglePay(p.dataset.pay,p.dataset.m);
+  if(e.target.closest('[data-foto]'))$('#phIn').click();
+  if(e.target.closest('[data-foto-rm]'))saveFoto(null);
+  const pf=e.target.closest('[data-pdf]');if(pf)baixarPdf(pf);
+});
+$('#me').addEventListener('click',()=>{if(myId)openRep(myId)});
+$('#team').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b)openRep(b.dataset.rep)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rep').hidden&&$('#ov').hidden)closeRep()});
+
+/* ---------- PDF do relatório ---------- */
+let dl=null;
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+async function libPdf(){
+  if(!(window.jspdf&&window.jspdf.jsPDF))await loadJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+  if(!window.jspdf.jsPDF.API.autoTable)await loadJs('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
+  return window.jspdf.jsPDF;
+}
+async function logoData(){try{const b=await (await fetch('logo.png')).blob();return await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})}catch(e){return null}}
+const pdfSafe=s=>String(s??'').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/[^\n\x20-\xFF]/g,'');
+async function baixarPdf(btn){
+  if(!dl||!repUid)return;
+  const uid=repUid,cur=today().slice(0,7),s=stats(uid),old=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF…';
+  try{
+    const jsPDF=await libPdf(),logo=await logoData();
+    const cart=deals.filter(d=>d.etapa==='ganho'&&d.respId===uid).sort((a,b)=>(b.fechado||'').localeCompare(a.fechado||''));
+    const mrr=sum(cart),byM={};
+    for(const{id:did,ym,r}of allPaid()){if(r.vend!==uid)continue;const d=dealById(did);(byM[ym]=byM[ym]||{n:0,v:0,c:0,m:[]});byM[ym].n++;byM[ym].v=r2(byM[ym].v+(Number(r.valor)||0));byM[ym].c=r2(byM[ym].c+cm(r.valor));byM[ym].m.push(d?d.empresa:'Marca excluída')}
+    const tot=r2(Object.values(byM).reduce((a,b)=>a+b.c,0));
+    let late=0;cart.forEach(d=>months(shift(adYm(d),1),shift(cur,-1)).forEach(ym=>{if(!paid(d.id,ym))late++}));
+    const won=deals.filter(d=>d.respId===uid&&d.etapa==='ganho');
+    const doc=new jsPDF({unit:'mm',format:'a4'}),W=210,G=[140,190,31],K=[35,31,31],M=[97,91,91];
+    const name=pdfSafe(nm(uid)),now=new Date();
+    const headed=new Set(),head=()=>{const pg=doc.getCurrentPageInfo().pageNumber;if(headed.has(pg))return;headed.add(pg);doc.setFillColor(...K);doc.rect(0,0,W,30,'F');doc.setFillColor(...G);doc.rect(0,30,W,2.2,'F');
+      if(logo)doc.addImage(logo,'PNG',14,7,37,16);
+      doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Relatório de vendas e comissões',W-14,14,{align:'right'});
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(207,202,202);doc.text(name+' · gerado em '+now.toLocaleDateString('pt-BR')+' às '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),W-14,21,{align:'right'})};
+    head();
+    let y=44;
+    doc.setTextColor(...K);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(name,14,y);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...M);doc.text('Comissão recorrente de 10% sobre cada boleto mensal pago pelas marcas da carteira.',14,y+6);
+    y+=14;
+    const kp=[[brl((byM[cur]?byM[cur].c:0)),'comissão recebida em '+mName(cur)],[brl(r2(cart.reduce((a,d)=>a+cm(d.valor),0))),'comissão prevista / mês'],[String(cart.length),'marcas na carteira'],[brl(tot),'comissão total recebida'],[String(late),'boletos em atraso']];
+    const bw=(W-28-4*3)/5;
+    kp.forEach((k,i)=>{const x=14+i*(bw+3);if(i===0){doc.setFillColor(...G)}else{doc.setFillColor(238,245,220)}doc.roundedRect(x,y,bw,22,2,2,'F');
+      doc.setTextColor(...K);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(pdfSafe(k[0]),x+3,y+9);
+      doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(i===0?43:85,i===0?58:119,i===0?8:15);doc.text(doc.splitTextToSize(pdfSafe(k[1]),bw-6),x+3,y+15)});
+    y+=32;
+    const tbl=(title,headRow,body,colStyles)=>{
+      if(y>255){doc.addPage();head();y=44}
+      doc.setTextColor(...K);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(title,14,y);
+      doc.autoTable({startY:y+3,head:[headRow],body:body.length?body:[[{content:'Nada registrado ainda.',colSpan:headRow.length,styles:{textColor:M}}]],margin:{left:14,right:14,top:40},
+        styles:{font:'helvetica',fontSize:9,cellPadding:2.4,textColor:K,lineColor:[226,228,218],lineWidth:.2},headStyles:{fillColor:K,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[246,247,242]},columnStyles:colStyles||{},
+        didDrawPage:()=>head()});
+      y=doc.lastAutoTable.finalY+12};
+    tbl('Carteira de marcas',['Marca','Fechada em','Mensalidade','Comissão / mês',mName(cur),'Meses em atraso'],
+      cart.map(d=>{const ms=months((d.fechado||cur).slice(0,7),cur);return[pdfSafe(d.empresa),fdate(d.fechado||''),d.valor?brl(d.valor):'-',brl(cm(d.valor)),paid(d.id,cur)?(cur===adYm(d)?'Pago na adesão':'Pago'):cur===adYm(d)?'Adesão a confirmar':'Aguardando',String(ms.filter(m=>isLate(d,m,cur)).length)]}),
+      {2:{halign:'right'},3:{halign:'right'},5:{halign:'right'}});
+    tbl('Histórico de recebimentos',['Mês','Boletos pagos','Marcas','Valor recebido','Comissão (10%)'],
+      Object.keys(byM).sort().reverse().map(m=>[mName(m),String(byM[m].n),pdfSafe(byM[m].m.join(', ')),brl(byM[m].v),{content:brl(byM[m].c),styles:{fontStyle:'bold'}}]),
+      {1:{halign:'right'},3:{halign:'right'},4:{halign:'right'}});
+    tbl('Vendas',['Indicador','Valor'],[['Negócios em aberto',s.open.length+' · '+brl(s.pipe)+'/mês'],['Fechados em '+mName(cur),s.wonN+' · '+brl(s.wonM)],['Fechados no total',String(won.length)],['Taxa de conversão',s.conv==null?'-':s.conv+'%']],{1:{halign:'right'}});
+    /* dados cadastrais completos de cada marca da carteira, para cadastro no sistema interno */
+    if(cart.length){
+      doc.addPage();head();y=44;
+      doc.setTextColor(...K);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Dados cadastrais das marcas',14,y);
+      doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...M);doc.text('Marcas fechadas por '+name+', com todos os dados registrados no CRM.',14,y+6);y+=16;
+      const dFull=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'';
+      cart.forEach(d=>{
+        const its=Array.isArray(d.itens)?d.itens.filter(p=>p&&(p.nome||p.valor)):[];
+        const ad=paid(d.id,adYm(d));
+        const rows=[['Marca / razão social',d.empresa],['CNPJ',d.cnpj],['Contato',d.contato],['Cargo',d.cargo],['WhatsApp',d.whats],['E-mail',d.email],['Origem do lead',d.origem],
+          ['Fechada em',dFull(d.fechado)],['Mensalidade',d.valor?brl(d.valor)+' / mês':''],['Nº de produtos',d.produtos?String(d.produtos)+' ('+faixa(Number(d.produtos))+')':''],
+          ['Produtos negociados',its.length?its.map(p=>(p.nome||'Sem nome')+' - '+brl(p.valor)+' / mês').join('\n'):''],
+          ['Adesão',ad?'Paga em '+dFull(ad.pago)+' - '+brl(ad.valor):'Não registrada'],['Vendedor responsável',d.respId?nm(d.respId):(d.resp||'')],['Código no CRM',d.id]]
+          .map(([k,v])=>[k,pdfSafe(v)||'-']);
+        if(y>200){doc.addPage();head();y=44}
+        tbl(pdfSafe(d.empresa),['Campo','Valor'],rows,{0:{fontStyle:'bold',cellWidth:52}});
+      });
+    }
+    const n=doc.getNumberOfPages();
+    for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...G);doc.setLineWidth(.6);doc.line(14,284,W-14,284);doc.setFontSize(8);doc.setTextColor(...M);doc.setFont('helvetica','normal');
+      doc.text('PureSafe · Pureza testada, segurança comprovada.',14,289);doc.text('Página '+i+' de '+n,W-14,289,{align:'right'})}
+    const fn='Relatorio de comissoes - '+name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 ]/g,'').trim()+' - '+cur+'.pdf';
+    await dl.save({filename:fn,data:doc.output('blob')});
+    toast('Relatório em PDF baixado.');
+  }catch(e){const c=e&&e.code;if(c!=='declined')toast(c==='host_unavailable'?'Este app não salva arquivos. Abra o CRM no navegador ou no computador.':'Não foi possível gerar o PDF. Tente de novo.')}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+
+/* ---------- acesso master: financeiro ---------- */
+let mstM=null,mstF='',mstQ='';
+function openMst(){if(!isAdmin){toast('Acesso master liberado só para administradores.');return}mstM=mstM||today().slice(0,7);$('#mst').hidden=false;syncScroll();renderMst();$('#mst').scrollTop=0}
+function closeMst(){$('#mst').hidden=true;syncScroll()}
+function renderMst(){
+  if($('#mst').hidden)return;
+  if(!isAdmin){closeMst();return}
+  const cur=today().slice(0,7),M=mstM,ganhos=deals.filter(d=>d.etapa==='ganho');
+  const ativos=ganhos.filter(d=>(d.fechado||cur).slice(0,7)<=M).concat(deals.filter(d=>d.etapa!=='ganho'&&paid(d.id,M)));
+  const rows=ativos.map(d=>{const r=paid(d.id,M),st=r?'p':d.etapa==='ganho'&&M===adYm(d)?'c':M<cur?'l':'a';return{d,r,st}});
+  const exp=sum(ativos.filter(d=>d.etapa==='ganho')),aRec=r2(rows.filter(x=>!x.r&&x.d.etapa==='ganho').reduce((a,x)=>a+(Number(x.d.valor)||0),0)),rec=r2(rows.filter(x=>x.r).reduce((a,x)=>a+(Number(x.r.valor)||0),0));
+  let atrN=0,atrV=0;ganhos.forEach(d=>months(shift(adYm(d),1),shift(cur,-1)).forEach(m=>{if(!paid(d.id,m)){atrN++;atrV=r2(atrV+(Number(d.valor)||0))}}));
+  const q=mstQ.toLowerCase(),vis=rows.filter(x=>(!mstF||x.st===mstF||(mstF==='pend'&&x.st!=='p'))&&(!q||[x.d.empresa,x.d.cnpj,nm(x.d.respId)].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>({c:0,l:1,a:2,p:3}[a.st]-{c:0,l:1,a:2,p:3}[b.st])||a.d.empresa.localeCompare(b.d.empresa));
+  const com={};rows.filter(x=>x.r).forEach(x=>{const v=x.r.vend||'_';(com[v]=com[v]||{n:0,v:0,c:0});com[v].n++;com[v].v=r2(com[v].v+(Number(x.r.valor)||0));com[v].c=r2(com[v].c+cm(x.r.valor))});
+  const comTot=r2(Object.values(com).reduce((a,c)=>a+c.c,0));
+  const opts=months(shift(cur,-23),shift(cur,1)).reverse();
+  if(!$('#mstBody')){$('#mst').innerHTML='<div id="mstBody"></div>'+VEND_HTML;bindVend()}
+  renderVend();
+  $('#mstBody').innerHTML=`<div class="rh"><span class="av" style="background:var(--g);color:var(--blk)">M</span><div><h2 id="mstT">Acesso master · Financeiro</h2><p>Boletos mensais de todas as marcas e comissões de 10% por vendedor. Só administradores veem esta tela.</p></div><button class="x" id="mstVBtn">Vendedores</button>${window.PS_SERVIDOR?'<a class="x" href="/usuarios" style="display:inline-flex;align-items:center;text-decoration:none">Logins e senhas</a>':''}<button class="x" id="mstX">Voltar ao CRM</button></div>
+  <div class="rb">
+   <div class="mst-f">
+    <select id="mstM" aria-label="Mês de referência">${opts.map(m=>`<option value="${m}"${m===M?' selected':''}>${mName(m)}${m===cur?' (atual)':''}</option>`).join('')}</select>
+    <select id="mstF" aria-label="Situação"><option value="">Todas</option><option value="pend"${mstF==='pend'?' selected':''}>Pendentes</option><option value="l"${mstF==='l'?' selected':''}>Em atraso</option><option value="p"${mstF==='p'?' selected':''}>Pagos</option></select>
+    <input id="mstQ" type="search" placeholder="Buscar marca, CNPJ ou vendedor…" value="${esc(mstQ)}" aria-label="Buscar">
+   </div>
+   <div class="rk4">
+    <div class="hi"><b>${brl(rec)}</b><span>recebido em ${mName(M)} · ${rows.filter(x=>x.r).length} de ${rows.length} boletos</span></div>
+    <div><b>${brl(aRec)}</b><span>a receber em ${mName(M)}</span></div>
+    <div><b>${brl(exp)}</b><span>faturamento esperado no mês</span></div>
+    <div><b>${brl(comTot)}</b><span>comissões a pagar (10%)</span></div>
+    <div><b${atrN?' style="color:var(--warn)"':''}>${atrN} · ${brl(atrV)}</b><span>boletos em atraso (todos os meses)</span></div>
+   </div>
+   <div><h3>Boletos de ${mName(M)}</h3><p class="sub">A primeira mensalidade é paga na adesão, no fechamento; os boletos começam no mês seguinte. A adesão é registrada como paga automaticamente quando a marca vai para “Fechou”, e a comissão dela já aparece para o vendedor. Nos meses seguintes, confira o valor e clique em “Pago” quando o boleto for compensado: isso libera o valor pago e a comissão no acesso do vendedor.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Marca</th><th>Vendedor</th><th class="n">Mensalidade</th><th class="n">Valor pago</th><th>Situação</th><th class="n">Comissão</th><th></th></tr></thead><tbody>${
+     vis.map(({d,r,st})=>`<tr><td><b>${esc(d.empresa)}</b>${d.cnpj?`<br><small style="color:var(--mut)">${esc(d.cnpj)}</small>`:''}</td><td>${d.respId?`<span class="rp">${avImg(d.respId)}<span>${esc(nm(d.respId))}</span></span>`:'<span class="chip no">Sem vendedor</span>'}</td><td class="n">${d.valor?brl(d.valor):'—'}</td><td class="n">${r?brl(r.valor):`<input class="pv" type="number" min="0" step="0.01" data-pv="${esc(d.id)}" value="${Number(d.valor)||''}" aria-label="Valor pago por ${esc(d.empresa)}">`}</td><td><span class="tag ${st}">${st==='p'?(r.adesao||M===adYm(d)?'Adesão paga em ':'Pago em ')+esc(fdate(r.pago)):st==='c'?'Adesão a confirmar':st==='l'?'Em atraso':'Aberto'}</span></td><td class="n">${r?brl(cm(r.valor)):'—'}</td><td>${r?`<button class="btn sm" data-mpay="${esc(d.id)}">Desfazer</button>`:`<button class="btn sm ok" data-mpay="${esc(d.id)}">${st==='c'?'Confirmar adesão':'Pago'}</button>`}</td></tr>`).join('')
+     ||`<tr><td colspan="7">${rows.length?'Nenhum boleto com esse filtro.':'Nenhuma marca ativa neste mês. As marcas entram aqui a partir do mês em que vão para “Fechou”.'}</td></tr>`}</tbody></table></div></div>
+   <div><h3>Comissões de ${mName(M)} por vendedor</h3><p class="sub">Quanto pagar a cada vendedor pelos boletos compensados no mês.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Vendedor</th><th class="n">Boletos pagos</th><th class="n">Valor recebido</th><th class="n">Comissão (10%)</th><th></th></tr></thead><tbody>${
+     Object.entries(com).sort((a,b)=>b[1].v-a[1].v).map(([u,c])=>`<tr><td>${u==='_'?'<span class="chip no">Sem vendedor</span>':`<span class="rp">${avImg(u)}<span>${esc(nm(u))}</span></span>`}</td><td class="n">${c.n}</td><td class="n">${brl(c.v)}</td><td class="n"><b>${brl(c.c)}</b></td><td>${u==='_'?'':`<button class="btn sm" data-rep="${esc(u)}">Ver relatório</button>`}</td></tr>`).join('')
+     ||'<tr><td colspan="5">Nenhum boleto pago neste mês ainda.</td></tr>'}</tbody></table></div></div>
+  </div>`;
+}
+/* ---------- acesso master: cadastro de vendedores ---------- */
+const VEND_HTML=`<div class="rb" id="mstVend" style="padding-top:0">
+ <div><h3>Vendedores</h3><p class="sub">Cadastre a equipe comercial. O vendedor aparece no funil, na distribuição de leads, no ranking e no financeiro. Para ele entrar no CRM e ver só os próprios negócios e comissões, vincule a conta Claude dele (pode ser agora ou depois) e compartilhe o CRM com ele como Contributor.</p>
+ <form id="vf" class="vf" autocomplete="off" novalidate>
+  <label class="w">Nome completo *<input id="vNome" maxlength="80"></label>
+  <label>E-mail<input id="vEmail" type="email" maxlength="120"></label>
+  <label>WhatsApp<input id="vWhats" inputmode="tel" maxlength="30"></label>
+  <label>Chave PIX para comissão<input id="vPix" maxlength="120"></label>
+  <label>Meta mensal (R$)<input id="vMeta" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <div class="w" style="display:grid;gap:4px"><span style="font-size:13px;font-weight:600">Conta no Claude (opcional)</span><div class="add" style="max-width:none"><input id="vConta" placeholder="Buscar colega pelo nome…" aria-label="Buscar conta do vendedor"><div class="hits" id="vHits" hidden></div></div><span class="hint" id="vContaSel"></span></div>
+  <p class="err" id="vErr" hidden></p>
+  <div class="acts"><button type="button" class="btn" id="vCancel" hidden>Cancelar edição</button><button type="submit" class="btn pri" id="vSave">Cadastrar vendedor</button></div>
+ </form>
+ <div class="scroll" id="mstVendList" style="margin-top:16px"></div></div></div>`;
+let vEdit=null,vConta=null;
+function vContaTxt(){$('#vContaSel').innerHTML=vConta?`Conta vinculada: <b>${esc((P[vConta]&&P[vConta].name)||'conta selecionada')}</b> · <button type="button" class="btn sm" id="vContaRm" style="height:30px">Remover vínculo</button>`:'Sem conta vinculada: o vendedor pode ser vinculado depois.'}
+function vReset(){vEdit=null;vConta=null;['vNome','vEmail','vWhats','vPix','vMeta','vConta'].forEach(i=>$('#'+i).value='');$('#vSave').textContent='Cadastrar vendedor';$('#vCancel').hidden=true;$('#vErr').hidden=true;vContaTxt()}
+function renderVend(){
+  if(!$('#mstVendList'))return;
+  const vs=cfg.vendedores&&typeof cfg.vendedores==='object'?cfg.vendedores:{},oc=new Set(Array.isArray(cfg.ocultos)?cfg.ocultos:[]);
+  const ids=team.members.slice().sort((a,b)=>nm(a).localeCompare(nm(b)));
+  $('#mstVendList').innerHTML=ids.length?`<table class="stack"><thead><tr><th>Vendedor</th><th>Contato</th><th>Chave PIX</th><th class="n">Meta</th><th>Acesso ao CRM</th><th class="n">Em aberto</th><th class="n">Marcas fechadas</th><th></th></tr></thead><tbody>${ids.map(id=>{const v=vs[id]||{},s=stats(id),conta=!id.startsWith('v_');
+    return `<tr><td><span class="pp">${avImg(id)}<span>${esc(nm(id))}${id===myId?' (você)':''}</span></span></td><td>${esc([v.email,v.whats].filter(Boolean).join(' · ')||'—')}</td><td>${esc(v.pix||'—')}</td><td class="n">${s.meta?brl(s.meta):'—'}</td><td>${conta?'<span class="tag p">Conta vinculada</span>':'<span class="tag a">Sem conta</span>'}</td><td class="n">${s.open.length}</td><td class="n">${deals.filter(d=>d.etapa==='ganho'&&d.respId===id).length}</td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-vedit="${esc(id)}">Editar</button><button class="btn sm" data-rep="${esc(id)}">Relatório</button>${id!==myId?`<button class="btn sm" data-vrm="${esc(id)}">Remover</button>`:''}</div></td></tr>`}).join('')}</tbody></table>`
+    :'<div class="empty">Nenhum vendedor cadastrado ainda.</div>';
+}
+async function migrarVendedor(de,para){
+  /* leva marcas, adesões, boletos e meta de um cadastro sem conta para a conta Claude vinculada */
+  for(const d of deals.filter(x=>x.respId===de||(x.adesao&&x.adesao.vend===de))){const nd=JSON.parse(JSON.stringify(d));if(nd.respId===de){nd.respId=para;nd.hist=(nd.hist||[]).concat(stamp('',{tipo:'resp',uid:para}))}if(nd.adesao&&nd.adesao.vend===de)nd.adesao.vend=para;await persist(nd)}
+  for(const[id,p]of Object.entries(pays)){const ms=(p&&p.meses)||{};if(!Object.values(ms).some(r=>r&&r.vend===de))continue;const meses={};for(const[k,r]of Object.entries(ms))meses[k]=r&&r.vend===de?{...r,vend:para}:r;pays={...pays,[id]:{meses}};if(payCol)await payCol.doc(id).set({meses})}
+}
+function bindVend(){
+  vContaTxt();
+  const S2=$('#vConta'),H2=$('#vHits');
+  const busca=async()=>{if(!user){H2.innerHTML='<div class="empty">Busca de contas indisponível aqui.</div>';H2.hidden=false;return}const r=await user.search(S2.value.trim());r.forEach(p=>P[p.id]=p);
+    const usados=new Set(team.members.filter(i=>i!==vEdit));
+    H2.innerHTML=r.filter(p=>!usados.has(p.id)||p.id===vConta).map(p=>`<button type="button" data-vc="${esc(p.id)}"><img class="av" src="${esc(p.avatarUrl)}" alt=""><span>${esc(p.name)}</span></button>`).join('')||`<div class="empty">${S2.value?'Ninguém encontrado na organização.':'Digite um nome.'}</div>`;H2.hidden=false};
+  S2.addEventListener('input',busca);S2.addEventListener('focus',busca);S2.addEventListener('blur',()=>setTimeout(()=>H2.hidden=true,200));
+  H2.addEventListener('click',e=>{const b=e.target.closest('[data-vc]');if(!b)return;vConta=b.dataset.vc;S2.value='';H2.hidden=true;if(!$('#vNome').value.trim())$('#vNome').value=(P[vConta]&&P[vConta].name)||'';vContaTxt()});
+  $('#vContaSel').addEventListener('click',e=>{if(e.target.closest('#vContaRm')){vConta=null;vContaTxt()}});
+  $('#vCancel').addEventListener('click',vReset);
+  $('#vf').addEventListener('submit',async e=>{
+    e.preventDefault();const err=t=>{$('#vErr').textContent=t;$('#vErr').hidden=false};
+    if(!isAdmin)return err('Só o dono do CRM cadastra vendedores.');
+    const nome=$('#vNome').value.trim().slice(0,80),email=$('#vEmail').value.trim().slice(0,120),whats=$('#vWhats').value.trim().slice(0,30),pix=$('#vPix').value.trim().slice(0,120),meta=r2(Math.max(0,Number($('#vMeta').value)||0));
+    if(!nome)return err('Informe o nome do vendedor.');
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err('E-mail inválido.');
+    const vs={...(cfg.vendedores&&typeof cfg.vendedores==='object'?cfg.vendedores:{})},metas={...(cfg.metas||{})};
+    let id=vEdit||vConta||('v_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    if(!vEdit&&vConta&&team.members.includes(vConta)&&vs[vConta])return err('Essa conta já está cadastrada como vendedor.');
+    if(vEdit&&vEdit.startsWith('v_')&&vConta&&vConta!==vEdit){ /* vinculando a conta de quem já tinha cadastro */
+      $('#vSave').disabled=true;$('#vSave').textContent='Transferindo marcas…';
+      try{await migrarVendedor(vEdit,vConta)}catch(e){}
+      delete vs[vEdit];if(metas[vEdit]!=null){delete metas[vEdit]}id=vConta;$('#vSave').disabled=false}
+    vs[id]={nome,email,whats,pix};metas[id]=meta;
+    const old=vEdit&&vEdit!==id?vEdit:null;
+    saveCfg({vendedores:vs,metas,extra:[...new Set([...(cfg.extra||[]).filter(x=>x!==old),id])],ocultos:[...new Set([...(cfg.ocultos||[]).filter(x=>x!==id),...(old?[old]:[])])]});
+    toast(vEdit?`${nome}: cadastro atualizado.`:`${nome} cadastrado como vendedor.`);vReset();
+  });
+  $('#mstVend').addEventListener('click',e=>{
+    const ed=e.target.closest('[data-vedit]');
+    if(ed){const id=ed.dataset.vedit,v=vreg(id)||{};vEdit=id;vConta=id.startsWith('v_')?null:id;$('#vNome').value=nm(id);$('#vEmail').value=v.email||'';$('#vWhats').value=v.whats||'';$('#vPix').value=v.pix||'';$('#vMeta').value=(cfg.metas&&cfg.metas[id])||'';
+      $('#vSave').textContent='Salvar alterações';$('#vCancel').hidden=false;vContaTxt();$('#vf').scrollIntoView({behavior:'smooth'});$('#vNome').focus();return}
+    const rm=e.target.closest('[data-vrm]');
+    if(rm){if(rm.dataset.c!=='1'){rm.dataset.c='1';rm.textContent='Confirmar';setTimeout(()=>{rm.dataset.c='';rm.textContent='Remover'},4000);return}
+      const id=rm.dataset.vrm;saveCfg({ocultos:[...new Set([...(cfg.ocultos||[]),id])],extra:(cfg.extra||[]).filter(x=>x!==id),members:(cfg.members||[]).filter(x=>x!==id)});toast(`${nm(id)} removido da equipe. As marcas e o histórico dele continuam registrados.`);return}
+  });
+}
+async function mPay(id){
+  const d=deals.find(x=>x.id===id);if(!d||!payCol)return;const M=mstM;
+  const pr=paid(id,M);
+  if(pr&&pr.auto){const nd=JSON.parse(JSON.stringify(d));nd.adesao=null;nd.hist=(nd.hist||[]).concat(stamp(`Adesão de ${mName(M)} desfeita pelo financeiro`));try{await persist(nd);toast(`${d.empresa}: adesão desfeita. A comissão dela saiu do relatório do vendedor.`)}catch(e){}return}
+  const meses={...((pays[id]&&pays[id].meses)||{})};
+  if(meses[M]&&meses[M].pago)delete meses[M];
+  else{const inp=[...document.querySelectorAll('[data-pv]')].find(i=>i.dataset.pv===id),v=r2(inp?Number(inp.value):Number(d.valor));if(!v){toast('Informe o valor pago.');if(inp)inp.focus();return}
+    meses[M]={valor:v,pago:today(),vend:d.respId||null,...(M===adYm(d)?{adesao:true}:{}),...(myId?{por:myId}:{})}}
+  pays={...pays,[id]:{meses}};renderMst();renderRep();
+  try{await payCol.doc(id).set({meses});toast(meses[M]?`${d.empresa}: boleto de ${mName(M)} pago. Comissão de ${brl(cm(meses[M].valor))} liberada${meses[M].vend?' para '+nm(meses[M].vend):''}.`:`${d.empresa}: pagamento desfeito.`)}catch(e){fail(e)}
+}
+$('#mst').addEventListener('click',e=>{
+  if(e.target.closest('#mstX')){closeMst();return}
+  if(e.target.closest('#mstVBtn')){$('#mstVend').scrollIntoView({behavior:'smooth'});return}
+  const b=e.target.closest('[data-mpay]');if(b){mPay(b.dataset.mpay);return}
+  const r=e.target.closest('[data-rep]');if(r){$('#mst').hidden=true;openRep(r.dataset.rep,'mst')}
+});
+$('#mst').addEventListener('change',e=>{if(e.target.id==='mstM'){mstM=e.target.value;renderMst()}if(e.target.id==='mstF'){mstF=e.target.value;renderMst()}});
+$('#mst').addEventListener('input',e=>{if(e.target.id==='mstQ'){mstQ=e.target.value;const p=e.target.selectionStart;renderMst();const n=$('#mstQ');n.focus();n.setSelectionRange(p,p)}});
+$('#mstBtn').addEventListener('click',openMst);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mst').hidden&&$('#ov').hidden)closeMst()});
+
+/* ---------- tela de entrada ---------- */
+const LG=$('#login');let ready=false;
+function lgShow(){LG.hidden=false;syncScroll();try{sessionStorage.removeItem('ps-in')}catch(e){}if(ready)$('#lgGo').focus()}
+function lgHide(){LG.hidden=true;syncScroll();try{sessionStorage.setItem('ps-in','1')}catch(e){}}
+function lgAcct(){
+  const a=$('#acct'),b=$('#lgGo');ready=true;b.disabled=false;$('#lgMst').hidden=!isAdmin;
+  const ask=$('#lgName');
+  if(myId){const p=P[myId]||{},n=myName();ask.hidden=!!n||!canWrite;
+    a.innerHTML=(okImg(fotos[myId])?`<img class="av" src="${fotos[myId]}" alt="">`:p.avatarUrl?`<img class="av" src="${esc(p.avatarUrl)}" alt="">`:`<span class="av">${esc(ini(n||'?'))}</span>`)+`<div style="flex:1"><b>${esc(n||'Conta reconhecida')}</b><span>${n?(canWrite?'Conta reconhecida':'Conta reconhecida · somente leitura'):'O Claude não informou o seu nome. Digite abaixo como a equipe vai te ver.'}</span></div>`+(db?`<button type="button" class="btn sm" data-foto>${okImg(fotos[myId])?'Trocar foto':'Adicionar foto'}</button>`:'');
+    b.textContent=n?'Entrar como '+n.split(' ')[0]:'Salvar nome e entrar'}
+  else{a.innerHTML='<div><b>Conta não identificada</b><span>Abra o CRM pelo Claude, conectado à conta da organização. Sem ela, os dados ficam só neste navegador.</span></div>';b.textContent='Continuar mesmo assim'}
+}
+$('#acct').addEventListener('click',e=>{if(e.target.closest('[data-foto]'))$('#phIn').click()});
+$('#phIn').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(f.size>15e6){toast('Imagem muito grande. Use uma de até 15 MB.');return}
+  try{
+    const url=URL.createObjectURL(f),img=new Image();
+    await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+    const S=200,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(img.naturalWidth,img.naturalHeight);
+    c.getContext('2d').drawImage(img,(img.naturalWidth-k)/2,(img.naturalHeight-k)/2,k,k,0,0,S,S);URL.revokeObjectURL(url);
+    await saveFoto(c.toDataURL('image/jpeg',.85));
+  }catch(err){toast('Não foi possível ler essa imagem. Tente uma foto JPG ou PNG.')}
+});
+async function saveFoto(img){
+  if(!db||!myId){toast('Abra o CRM pelo Claude, com a sua conta, para salvar a foto.');return}
+  const prev=fotos[myId];fotos={...fotos};if(img)fotos[myId]=img;else delete fotos[myId];render();if(!LG.hidden&&ready)lgAcct();
+  try{const r=db.doc('fotos/'+myId);img?await r.set({img}):await r.delete();toast(img?'Foto salva.':'Foto removida.')}
+  catch(e){fotos={...fotos};if(prev)fotos[myId]=prev;else delete fotos[myId];render();toast('Não foi possível salvar a foto.')}
+}
+$('#lgMst').addEventListener('click',()=>{const f=$('#lgName');if(!f.hidden&&!$('#lgNm').value.trim()){$('#lgNm').focus();return}$('#lgGo').click();openMst()});
+$('#lgGo').addEventListener('click',()=>{const f=$('#lgName');if(!f.hidden){const v=$('#lgNm').value.trim().slice(0,60);if(!v){$('#lgNm').focus();return}
+   saveMe(v)}lgHide()});
+$('#lgNm').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgGo').click()});
+$('#sair').addEventListener('click',()=>{if(window.PS_SERVIDOR){fetch('/api/logout',{method:'POST',headers:{'X-PS':'1'}}).finally(()=>location.href='/login');return}lgShow()});
+try{if(sessionStorage.getItem('ps-in')==='1')lgHide();else lgShow()}catch(e){lgShow()}
+const lgT=setTimeout(lgAcct,10000);
+
+/* ---------- conexão ---------- */
+render();
+(async()=>{
+  try{db=await claude.use('db');user=await claude.use('user')}catch(e){db=null;user=null}
+  try{dl=await claude.use('downloads')}catch(e){dl=null}
+  if(user){try{myId=await user.id()}catch(e){myId=null}
+    try{isAdmin=!!(await user.isOwner())}catch(e){isAdmin=false} /* acesso master e funções de administrador: só o dono do CRM, nunca vendedores, mesmo com nível Editor */
+    try{const w=await user.can('data.write');if(w===false)canWrite=false;if(myId){const r=await user.profiles([myId]);P={...P,...r}}}catch(e){}}
+  clearTimeout(lgT);lgAcct();
+  if(!db){setSync(false,'Salvo só neste navegador');loadLocal();return}
+  db.collection('fotos').onSnapshot(s=>{const o={};s.docs.forEach(x=>{const d=x.data();if(d&&okImg(d.img))o[x.id]=d.img});fotos=o;render();if(!LG.hidden&&ready)lgAcct()},()=>{});
+  col=db.collection('deals');teamRef=db.doc('config/team');payCol=db.collection('pagamentos');
+  payCol.onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());pays=o;render()},()=>{});
+  const tm=setTimeout(()=>setSync(false,'Sem conexão com a base. Os dados podem estar desatualizados.'),10000);
+  col.onSnapshot(s=>{deals=s.docs.map(x=>norm({...x.data(),id:x.id}));if(!s.metadata.fromCache){clearTimeout(tm);setSync(true,'Base compartilhada com a equipe')}render()},
+    e=>{clearTimeout(tm);setSync(false,'Conexão com a base perdida. Recarregue mais tarde.')});
+  teamRef.onSnapshot(s=>{cfg=s.exists?{...s.data()}:{};rebuildTeam();if(!LG.hidden&&ready)lgAcct();render()},()=>{});
+  db.collection('equipe').onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());eq=o;rebuildTeam();
+    if(!s.metadata.fromCache&&!eqLoaded){eqLoaded=true;if(myId&&canWrite&&!eq[myId]){const legacy=cfg.names&&typeof cfg.names[myId]==='string'?cfg.names[myId]:'';saveMe(legacy)}}
+    if(!LG.hidden&&ready)lgAcct();render()},()=>{});
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · CRM PureSafe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#8CBE1F;--k:#231F1F;--bg:#F6F7F2;--line:#e2e4da;--mut:#615b5b;--warn:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--k);background:var(--bg);min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.art{background:var(--k);color:#fff;border-right:6px solid var(--g);padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;overflow:hidden;position:relative}
+.art img.logo{width:min(300px,70%);height:auto;position:relative;z-index:1}
+.art img.wm{position:absolute;right:-50px;bottom:-40px;width:min(420px,62%);z-index:0;pointer-events:none}
+.art h1{font:800 clamp(28px,3.4vw,46px)/1.1 Montserrat,sans-serif;margin:0;max-width:16ch;text-wrap:balance;position:relative;z-index:1}
+.art p{color:#cfcaca;max-width:42ch;margin:12px 0 0;position:relative;z-index:1}
+main{display:flex;align-items:center;justify-content:center;padding:clamp(24px,5vw,64px)}
+form{width:min(400px,100%);display:grid;gap:14px}
+h2{font:800 28px/1.1 Montserrat,sans-serif;margin:0}
+.sub{color:var(--mut);margin:0}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+input{height:48px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font:16px Inter,sans-serif;color:var(--k)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+button{height:52px;border:0;border-radius:10px;background:var(--g);color:var(--k);font:800 16px Montserrat,sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.err{color:var(--warn);font-size:14px;margin:0;min-height:1.2em}
+.note{font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px;margin:0}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:max-content max-content}.art{border-right:0;border-bottom:6px solid var(--g);gap:18px}.art img.wm{display:none}.art h1{font-size:28px}main{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="art">
+  <img class="logo" src="/logo.png" alt="PureSafe">
+  <div><h1>Cada marca que você fecha protege milhares de consumidores.</h1><p>CRM da equipe comercial: prospecção, propostas e marcas certificadas pelo selo PROAPS em um só lugar.</p></div>
+  <img class="wm" src="/marca.png" alt="" aria-hidden="true">
+</div>
+<main>
+  <form id="f">
+    <h2>Acesso da equipe</h2>
+    <p class="sub">Entre com o e-mail e a senha que o administrador cadastrou para você.</p>
+    <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
+    <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="err" role="alert"></p>
+    <button id="b">Entrar</button>
+    <p class="note">Esqueceu a senha? Peça ao administrador do CRM para criar uma nova em “Logins e senhas”.</p>
+  </form>
+</main>
+<script>
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();const b=document.getElementById('b'),err=document.getElementById('err'),f=e.target;
+  b.disabled=true;err.textContent='';
+  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-PS':'1'},body:JSON.stringify({email:f.email.value,senha:f.senha.value})});
+    const d=await r.json();if(r.ok)location.href='/';else err.textContent=d.erro||'Não foi possível entrar.'}
+  catch(x){err.textContent='Sem conexão com o servidor.'}
+  b.disabled=false;
+});
+</script>
+</body>
+</html>

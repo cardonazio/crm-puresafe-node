@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logins e senhas · CRM PureSafe</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#8CBE1F;--k:#231F1F;--bg:#F6F7F2;--line:#e2e4da;--mut:#615b5b;--warn:#b3261e;--gl:#EEF5DC;--gd:#55770F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--k);background:var(--bg)}
+header{background:var(--k);color:#fff;border-bottom:6px solid var(--g);padding:16px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header img{height:42px}
+header h1{font:800 clamp(20px,3vw,28px) Montserrat,sans-serif;margin:0;flex:1 1 200px}
+header a{color:#fff;border:1px solid #555;border-radius:8px;padding:10px 14px;text-decoration:none;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 48px;display:grid;gap:26px}
+h2{font:800 20px Montserrat,sans-serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 12px;font-size:14px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+input,select{height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 10px;font:16px Inter,sans-serif;color:var(--k)}
+button{height:44px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;padding:0 14px}
+button.pri{background:var(--g);border-color:var(--g);font-family:Montserrat,sans-serif;font-weight:800}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.msg{font-size:14px;margin:0;grid-column:1/-1}.msg.e{color:var(--warn)}.msg.ok{color:var(--gd)}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:var(--k);color:#fff;font:700 13px Montserrat,sans-serif}
+.tag{font-size:12px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--gl);color:var(--gd);white-space:nowrap}.tag.off{background:#f0eded;color:var(--mut)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:640px){thead{display:none}tr{display:grid;padding:10px 0}td{border:0;padding:3px 12px}td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}}
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="PureSafe"><h1>Logins e senhas</h1><a href="/">Voltar ao CRM</a></header>
+<main>
+  <section>
+    <h2>Criar login</h2>
+    <p class="sub">Crie o login de cada vendedor. Depois, no Acesso master, em Vendedores, vincule o cadastro do vendedor a este login para ele ver só os próprios negócios e comissões.</p>
+    <form id="nf" autocomplete="off">
+      <label>Nome<input name="nome" required maxlength="80"></label>
+      <label>E-mail<input name="email" type="email" required maxlength="120"></label>
+      <label>Senha inicial (mín. 8)<input name="senha" type="text" minlength="8" required></label>
+      <label>Papel<select name="papel"><option value="vendedor">Vendedor</option><option value="dono">Dono (acesso master)</option></select></label>
+      <button class="pri">Criar login</button>
+      <p class="msg" id="nm" role="status"></p>
+    </form>
+  </section>
+  <section>
+    <h2>Logins da equipe</h2>
+    <p class="sub">Desativar um login encerra as sessões abertas da pessoa na hora. O histórico dela no CRM continua.</p>
+    <div id="lista"></div>
+  </section>
+  <section>
+    <h2>Minha senha</h2>
+    <form id="sf" autocomplete="off">
+      <label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label>
+      <label>Nova senha (mín. 8)<input name="nova" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="pri">Trocar minha senha</button>
+      <p class="msg" id="sm" role="status"></p>
+    </form>
+  </section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json','X-PS':'1'},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(r.status===401)location.href='/login';if(!r.ok)throw new Error(d.erro||'Erro');return d};
+const msg=(el,t,ok)=>{el.textContent=t;el.className='msg '+(ok?'ok':'e')};
+let eu=null;
+async function carregar(){
+  eu=eu||await api('GET','/api/eu');
+  const us=await api('GET','/api/usuarios');
+  $('#lista').innerHTML=`<table><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>${us.map(u=>`<tr>
+    <td data-l="Nome"><b>${esc(u.nome)}</b>${u.id===eu.id?' (você)':''}</td><td data-l="E-mail">${esc(u.email)}</td>
+    <td data-l="Papel">${u.papel==='dono'?'Dono':'Vendedor'}</td><td data-l="Situação"><span class="tag${u.ativo?'':' off'}">${u.ativo?'Ativo':'Desativado'}</span></td>
+    <td><div class="acts"><button data-senha="${esc(u.id)}">Nova senha</button>${u.id!==eu.id?`<button data-ativo="${esc(u.id)}" data-v="${u.ativo?0:1}">${u.ativo?'Desativar':'Reativar'}</button>`:''}</div></td></tr>`).join('')}</tbody></table>`;
+}
+$('#nf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  try{await api('POST','/api/usuarios',{nome:f.nome.value,email:f.email.value,senha:f.senha.value,papel:f.papel.value});msg($('#nm'),`Login criado para ${f.nome.value}. Passe o e-mail e a senha inicial para a pessoa.`,true);f.reset();carregar()}
+  catch(x){msg($('#nm'),x.message)}});
+$('#lista').addEventListener('click',async e=>{
+  const s=e.target.closest('[data-senha]'),a=e.target.closest('[data-ativo]');
+  if(s){const box=s.closest('td');if(box.querySelector('input'))return;
+    box.insertAdjacentHTML('beforeend',`<div class="acts" style="margin-top:6px"><input type="text" minlength="8" placeholder="Nova senha (mín. 8)" aria-label="Nova senha"><button class="pri">Salvar</button></div>`);
+    const inp=box.querySelector('input');inp.focus();box.querySelector('.pri').onclick=async()=>{try{await api('PATCH','/api/usuarios/'+encodeURIComponent(s.dataset.senha),{senha:inp.value});box.lastElementChild.outerHTML='<p class="msg ok">Senha alterada.</p>'}catch(x){alert2(box,x.message)}}}
+  if(a){try{await api('PATCH','/api/usuarios/'+encodeURIComponent(a.dataset.ativo),{ativo:a.dataset.v==='1'});carregar()}catch(x){alert2(a.closest('td'),x.message)}}
+});
+function alert2(box,t){let p=box.querySelector('.msg.e');if(!p){p=document.createElement('p');p.className='msg e';box.appendChild(p)}p.textContent=t}
+$('#sf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  try{await api('POST','/api/senha',{atual:f.atual.value,nova:f.nova.value});msg($('#sm'),'Senha alterada.',true);f.reset()}catch(x){msg($('#sm'),x.message)}});
+carregar().catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "crm-puresafe",
+  "version": "1.0.0",
+  "description": "CRM PureSafe: funil de vendas, comissões e acesso master",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

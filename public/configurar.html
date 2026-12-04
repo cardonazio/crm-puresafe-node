@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primeiro acesso · CRM PureSafe</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#8CBE1F;--k:#231F1F;--bg:#F6F7F2;--line:#e2e4da;--mut:#615b5b;--warn:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--k);background:var(--bg)}
+header{background:var(--k);border-bottom:6px solid var(--g);padding:18px max(4vw,16px)}
+header img{height:48px}
+main{max-width:460px;margin:0 auto;padding:32px 16px}
+h1{font:800 28px/1.1 Montserrat,sans-serif;margin:0 0 6px}
+p{color:var(--mut);margin:0 0 18px}
+form{display:grid;gap:14px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+input{height:48px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font:16px Inter,sans-serif}
+input:focus-visible,button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+button{height:52px;border:0;border-radius:10px;background:var(--g);color:var(--k);font:800 16px Montserrat,sans-serif;cursor:pointer}
+.err{color:var(--warn);font-size:14px;margin:0;min-height:1.2em}
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="PureSafe"></header>
+<main>
+  <h1>Primeiro acesso</h1>
+  <p>Crie o login do dono do CRM. Ele terá o acesso master: financeiro, vendedores, metas e os logins da equipe. Esta tela só aparece uma vez.</p>
+  <form id="f">
+    <label>Seu nome<input name="nome" required maxlength="80" value="Douglas Andrade"></label>
+    <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+    <label>Senha (mínimo 8 caracteres)<input name="senha" type="password" minlength="8" required autocomplete="new-password"></label>
+    <label>Repita a senha<input name="senha2" type="password" minlength="8" required autocomplete="new-password"></label>
+    <p class="err" id="err" role="alert"></p>
+    <button>Criar acesso e entrar</button>
+  </form>
+</main>
+<script>
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,err=document.getElementById('err');err.textContent='';
+  if(f.senha.value!==f.senha2.value){err.textContent='As senhas não são iguais.';return}
+  try{const r=await fetch('/api/configurar',{method:'POST',headers:{'Content-Type':'application/json','X-PS':'1'},body:JSON.stringify({nome:f.nome.value,email:f.email.value,senha:f.senha.value})});
+    const d=await r.json();if(r.ok)location.href='/';else err.textContent=d.erro||'Não foi possível configurar.'}
+  catch(x){err.textContent='Sem conexão com o servidor.'}
+});
+</script>
+</body>
+</html>
